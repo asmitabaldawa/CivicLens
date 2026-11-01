@@ -1,0 +1,43 @@
+# Secrets
+.env
+.streamlit/secrets.toml
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Data / model artefacts
+data/processed/*
+!data/processed/.gitkeep
+models/*
+!models/.gitkeep
+*.joblib
+*.pkl
+*.pt
+*.bin
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# Runtime control file written by the in-app exit control
+.civiclens.pid
+
+# Todo list
+H.md
+H1.md
+

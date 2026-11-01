@@ -1,0 +1,81 @@
+comment_id,comment,date,author_id,region,respondent_category,channel,sentiment_label
+HIST-0001,The earlier scheme excluded tenant farmers in Karnataka because they had no land records. The new scheme should accept lease agreements.,2024-06-26 17:58:00,HIST-0119,Karnataka,Tenant farmer,Online portal,negative
+HIST-0002,The subsidy amount was too low to cover fertilizer costs in Rajasthan. Index it to input prices.,2024-07-29 12:32:00,HIST-0105,Rajasthan,Smallholder farmer,Online portal,negative
+HIST-0003,Please continue the input support for smallholders in Uttar Pradesh. It helped during the drought year.,2024-08-22 19:35:00,HIST-0302,Uttar Pradesh,Tenant farmer,Online portal,positive
+HIST-0004,"The previous scheme was a good start, but the two-hectare limit left out many tenant farmers.",2024-08-23 11:49:00,HIST-0305,Maharashtra,Tenant farmer,Post,negative
+HIST-0009,CSC operators charged extra fees during the last application window in Uttar Pradesh. Cap the fees.,2024-07-30 10:34:00,HIST-0283,Uttar Pradesh,Agricultural worker,Post,negative
+HIST-0010,Please continue the input support for smallholders in Tamil Nadu. It helped during the drought year.,2024-09-12 15:19:00,HIST-0061,Tamil Nadu,Tenant farmer,Online portal,positive
+HIST-0011,The earlier scheme excluded tenant farmers in Haryana because they had no land records. The new scheme should accept lease agreements.,2024-07-26 14:04:00,HIST-0006,Haryana,Tenant farmer,Online portal,negative
+HIST-0012,The old scheme needed better public data on approvals and rejections. A dashboard would help.,2024-08-17 12:50:00,HIST-0262,Andhra Pradesh,Smallholder farmer,Post,neutral
+HIST-0013,The grievance committee did not respond to complaints in Uttar Pradesh for months. Fix the escalation process.,2024-06-13 16:24:00,HIST-0045,Uttar Pradesh,Smallholder farmer,Post,negative
+HIST-0014,Small farmers in Gujarat found the application process too complicated. A one-page form would help.,2024-06-05 19:06:00,HIST-0106,Gujarat,Marginal farmer,Common Service Centre,negative
+HIST-0017,Payments under the 2024 scheme were delayed by several months in Rajasthan. Please publish a disbursement calendar this time.,2024-09-24 17:21:00,HIST-0150,Rajasthan,Tenant farmer,Post,negative
+HIST-0018,Payments under the 2024 scheme were delayed by several months in Assam. Please publish a disbursement calendar this time.,2024-08-18 17:42:00,HIST-0276,Assam,Tenant farmer,Post,negative
+HIST-0019,Payments under the 2024 scheme were delayed by several months in Karnataka. Please publish a disbursement calendar this time.,2024-06-25 11:52:00,HIST-0270,Karnataka,Tenant farmer,Email,negative
+HIST-0020,Please continue the input support for smallholders in Haryana. It helped during the drought year.,2024-08-17 10:45:00,HIST-0245,Haryana,Tenant farmer,Email,positive
+HIST-0021,Please continue the input support for smallholders in Gujarat. It helped during the drought year.,2024-08-18 08:47:00,HIST-0155,Gujarat,Tenant farmer,Post,positive
+HIST-0022,CSC operators charged extra fees during the last application window in West Bengal. Cap the fees.,2024-06-18 09:13:00,HIST-0144,West Bengal,Smallholder farmer,Email,negative
+HIST-0023,The old portal was difficult to use on a mobile phone. The new portal should work offline and at CSCs.,2024-06-20 18:13:00,HIST-0362,Haryana,Smallholder farmer,Post,negative
+HIST-0024,Women farmers in Karnataka were not aware of the previous scheme. Run awareness camps before the deadline.,2024-06-21 12:56:00,HIST-0165,Karnataka,Women farmer,Public meeting,negative
+HIST-0025,The earlier scheme excluded tenant farmers in Bihar because they had no land records. The new scheme should accept lease agreements.,2024-07-28 15:12:00,HIST-0035,Bihar,Tenant farmer,Email,negative
+HIST-0026,Women farmers in Telangana were not aware of the previous scheme. Run awareness camps before the deadline.,2024-07-28 16:19:00,HIST-0021,Telangana,Women farmer,Common Service Centre,negative
+HIST-0027,The subsidy amount was too low to cover fertilizer costs in Gujarat. Index it to input prices.,2024-06-15 17:45:00,HIST-0106,Gujarat,Smallholder farmer,Email,negative
+HIST-0028,Women farmers in Punjab were not aware of the previous scheme. Run awareness camps before the deadline.,2024-08-29 17:57:00,HIST-0186,Punjab,Women farmer,Online portal,negative
+HIST-0029,Women farmers in Tamil Nadu were not aware of the previous scheme. Run awareness camps before the deadline.,2024-07-13 13:27:00,HIST-0380,Tamil Nadu,Women farmer,Email,negative
+HIST-0030,The subsidy amount was too low to cover fertilizer costs in Maharashtra. Index it to input prices.,2024-09-25 14:18:00,HIST-0194,Maharashtra,Smallholder farmer,Public meeting,negative
+HIST-0031,The earlier scheme excluded tenant farmers in Uttar Pradesh because they had no land records. The new scheme should accept lease agreements.,2024-08-25 18:01:00,HIST-0121,Uttar Pradesh,Tenant farmer,Post,negative
+HIST-0033,Women farmers in Uttar Pradesh were not aware of the previous scheme. Run awareness camps before the deadline.,2024-08-27 15:14:00,HIST-0021,Uttar Pradesh,Women farmer,Common Service Centre,negative
+HIST-0034,Direct transfer reduced leakage in Odisha. The new scheme should keep the same payment model.,2024-08-23 11:34:00,HIST-0018,Odisha,Smallholder farmer,Public meeting,positive
+HIST-0035,Small farmers in Bihar found the application process too complicated. A one-page form would help.,2024-08-02 11:24:00,HIST-0374,Bihar,Smallholder farmer,Post,negative
+HIST-0039,The grievance committee did not respond to complaints in Madhya Pradesh for months. Fix the escalation process.,2024-07-18 10:57:00,HIST-0244,Madhya Pradesh,Agricultural worker,Common Service Centre,negative
+HIST-0040,Please continue the input support for smallholders in Karnataka. It helped during the drought year.,2024-09-29 17:18:00,HIST-0067,Karnataka,Tenant farmer,Email,positive
+HIST-0042,Payments under the 2024 scheme were delayed by several months in Uttar Pradesh. Please publish a disbursement calendar this time.,2024-09-17 10:48:00,HIST-0231,Uttar Pradesh,Tenant farmer,Post,negative
+HIST-0043,Women farmers in Bihar were not aware of the previous scheme. Run awareness camps before the deadline.,2024-08-05 16:03:00,HIST-0283,Bihar,Women farmer,Email,negative
+HIST-0044,Please continue the input support for smallholders in West Bengal. It helped during the drought year.,2024-08-01 19:17:00,HIST-0039,West Bengal,Tenant farmer,Online portal,positive
+HIST-0049,Small farmers in West Bengal found the application process too complicated. A one-page form would help.,2024-09-13 10:44:00,HIST-0212,West Bengal,Agricultural worker,Email,negative
+HIST-0052,The subsidy amount was too low to cover fertilizer costs in West Bengal. Index it to input prices.,2024-06-16 11:18:00,HIST-0358,West Bengal,Smallholder farmer,Common Service Centre,negative
+HIST-0053,The subsidy amount was too low to cover fertilizer costs in Tamil Nadu. Index it to input prices.,2024-08-11 11:48:00,HIST-0024,Tamil Nadu,Smallholder farmer,Public meeting,negative
+HIST-0054,Women farmers in West Bengal were not aware of the previous scheme. Run awareness camps before the deadline.,2024-08-04 17:17:00,HIST-0107,West Bengal,Women farmer,Post,negative
+HIST-0055,The grievance committee did not respond to complaints in Telangana for months. Fix the escalation process.,2024-08-22 18:39:00,HIST-0287,Telangana,Smallholder farmer,Post,negative
+HIST-0056,CSC operators charged extra fees during the last application window in Tamil Nadu. Cap the fees.,2024-06-12 13:27:00,HIST-0125,Tamil Nadu,Marginal farmer,Email,negative
+HIST-0058,Direct transfer reduced leakage in Bihar. The new scheme should keep the same payment model.,2024-08-07 13:35:00,HIST-0295,Bihar,Marginal farmer,Common Service Centre,positive
+HIST-0059,Direct transfer reduced leakage in Rajasthan. The new scheme should keep the same payment model.,2024-08-12 18:08:00,HIST-0290,Rajasthan,Smallholder farmer,Online portal,positive
+HIST-0061,The grievance committee did not respond to complaints in Odisha for months. Fix the escalation process.,2024-06-05 15:37:00,HIST-0003,Odisha,Smallholder farmer,Public meeting,negative
+HIST-0062,Direct transfer reduced leakage in Tamil Nadu. The new scheme should keep the same payment model.,2024-06-03 18:49:00,HIST-0215,Tamil Nadu,Smallholder farmer,Online portal,positive
+HIST-0063,CSC operators charged extra fees during the last application window in Gujarat. Cap the fees.,2024-07-15 15:34:00,HIST-0343,Gujarat,Marginal farmer,Email,negative
+HIST-0064,Women farmers in Madhya Pradesh were not aware of the previous scheme. Run awareness camps before the deadline.,2024-06-03 17:07:00,HIST-0078,Madhya Pradesh,Women farmer,Post,negative
+HIST-0068,The grievance committee did not respond to complaints in Andhra Pradesh for months. Fix the escalation process.,2024-08-11 14:27:00,HIST-0210,Andhra Pradesh,Smallholder farmer,Online portal,negative
+HIST-0072,The grievance committee did not respond to complaints in Tamil Nadu for months. Fix the escalation process.,2024-06-21 16:18:00,HIST-0274,Tamil Nadu,Smallholder farmer,Email,negative
+HIST-0076,Small farmers in Telangana found the application process too complicated. A one-page form would help.,2024-06-24 18:46:00,HIST-0005,Telangana,Smallholder farmer,Online portal,negative
+HIST-0080,Please continue the input support for smallholders in Assam. It helped during the drought year.,2024-07-06 11:43:00,HIST-0025,Assam,Tenant farmer,Email,positive
+HIST-0082,The earlier scheme excluded tenant farmers in Assam because they had no land records. The new scheme should accept lease agreements.,2024-08-20 15:41:00,HIST-0015,Assam,Tenant farmer,Common Service Centre,negative
+HIST-0083,Direct transfer reduced leakage in Punjab. The new scheme should keep the same payment model.,2024-08-18 14:49:00,HIST-0313,Punjab,Smallholder farmer,Online portal,positive
+HIST-0086,The earlier scheme excluded tenant farmers in Punjab because they had no land records. The new scheme should accept lease agreements.,2024-08-29 09:37:00,HIST-0169,Punjab,Tenant farmer,Email,negative
+HIST-0092,Women farmers in Assam were not aware of the previous scheme. Run awareness camps before the deadline.,2024-06-03 10:24:00,HIST-0017,Assam,Women farmer,Online portal,negative
+HIST-0094,Please continue the input support for smallholders in Maharashtra. It helped during the drought year.,2024-08-30 18:26:00,HIST-0044,Maharashtra,Tenant farmer,Public meeting,positive
+HIST-0096,Please continue the input support for smallholders in Punjab. It helped during the drought year.,2024-09-17 18:02:00,HIST-0021,Punjab,Tenant farmer,Email,positive
+HIST-0097,Payments under the 2024 scheme were delayed by several months in West Bengal. Please publish a disbursement calendar this time.,2024-06-29 08:24:00,HIST-0376,West Bengal,Tenant farmer,Post,negative
+HIST-0100,Payments under the 2024 scheme were delayed by several months in Telangana. Please publish a disbursement calendar this time.,2024-08-29 18:47:00,HIST-0195,Telangana,Tenant farmer,Post,negative
+HIST-0103,CSC operators charged extra fees during the last application window in Madhya Pradesh. Cap the fees.,2024-08-07 18:41:00,HIST-0090,Madhya Pradesh,Marginal farmer,Public meeting,negative
+HIST-0104,CSC operators charged extra fees during the last application window in Maharashtra. Cap the fees.,2024-08-02 15:38:00,HIST-0387,Maharashtra,Smallholder farmer,Post,negative
+HIST-0107,CSC operators charged extra fees during the last application window in Bihar. Cap the fees.,2024-08-02 10:25:00,HIST-0351,Bihar,Smallholder farmer,Post,negative
+HIST-0108,The subsidy amount was too low to cover fertilizer costs in Odisha. Index it to input prices.,2024-07-09 09:51:00,HIST-0150,Odisha,Smallholder farmer,Public meeting,negative
+HIST-0112,CSC operators charged extra fees during the last application window in Andhra Pradesh. Cap the fees.,2024-08-13 17:09:00,HIST-0346,Andhra Pradesh,Smallholder farmer,Online portal,negative
+HIST-0113,The subsidy amount was too low to cover fertilizer costs in Karnataka. Index it to input prices.,2024-07-04 14:20:00,HIST-0350,Karnataka,Smallholder farmer,Common Service Centre,negative
+HIST-0114,The grievance committee did not respond to complaints in Rajasthan for months. Fix the escalation process.,2024-06-29 08:31:00,HIST-0022,Rajasthan,Marginal farmer,Public meeting,negative
+HIST-0118,Please continue the input support for smallholders in Andhra Pradesh. It helped during the drought year.,2024-09-05 16:32:00,HIST-0139,Andhra Pradesh,Tenant farmer,Common Service Centre,positive
+HIST-0120,CSC operators charged extra fees during the last application window in Karnataka. Cap the fees.,2024-06-07 17:16:00,HIST-0138,Karnataka,Marginal farmer,Online portal,negative
+HIST-0123,Small farmers in Uttar Pradesh found the application process too complicated. A one-page form would help.,2024-09-01 18:06:00,HIST-0246,Uttar Pradesh,Agricultural worker,Online portal,negative
+HIST-0125,The earlier scheme excluded tenant farmers in Tamil Nadu because they had no land records. The new scheme should accept lease agreements.,2024-06-19 17:45:00,HIST-0134,Tamil Nadu,Tenant farmer,Online portal,negative
+HIST-0126,The subsidy amount was too low to cover fertilizer costs in Uttar Pradesh. Index it to input prices.,2024-08-02 18:58:00,HIST-0373,Uttar Pradesh,Agricultural worker,Online portal,negative
+HIST-0127,Direct transfer reduced leakage in Andhra Pradesh. The new scheme should keep the same payment model.,2024-08-04 11:17:00,HIST-0320,Andhra Pradesh,Smallholder farmer,Common Service Centre,positive
+HIST-0129,Small farmers in Maharashtra found the application process too complicated. A one-page form would help.,2024-06-20 19:03:00,HIST-0137,Maharashtra,Smallholder farmer,Email,negative
+HIST-0130,CSC operators charged extra fees during the last application window in Punjab. Cap the fees.,2024-07-22 14:40:00,HIST-0298,Punjab,Smallholder farmer,Common Service Centre,negative
+HIST-0131,Women farmers in Gujarat were not aware of the previous scheme. Run awareness camps before the deadline.,2024-07-22 09:19:00,HIST-0352,Gujarat,Women farmer,Online portal,negative
+HIST-0132,Direct transfer reduced leakage in Assam. The new scheme should keep the same payment model.,2024-08-16 08:22:00,HIST-0106,Assam,Smallholder farmer,Public meeting,positive
+HIST-0136,Payments under the 2024 scheme were delayed by several months in Odisha. Please publish a disbursement calendar this time.,2024-09-28 17:42:00,HIST-0345,Odisha,Tenant farmer,Email,negative
+HIST-0140,The grievance committee did not respond to complaints in Punjab for months. Fix the escalation process.,2024-08-28 08:37:00,HIST-0347,Punjab,Smallholder farmer,Post,negative
+HIST-0142,The grievance committee did not respond to complaints in Karnataka for months. Fix the escalation process.,2024-07-12 20:13:00,HIST-0117,Karnataka,Marginal farmer,Public meeting,negative
+HIST-0143,Women farmers in Odisha were not aware of the previous scheme. Run awareness camps before the deadline.,2024-07-23 13:10:00,HIST-0262,Odisha,Women farmer,Email,negative
+HIST-0154,Small farmers in Haryana found the application process too complicated. A one-page form would help.,2024-09-09 19:50:00,HIST-0303,Haryana,Smallholder farmer,Email,negative
+HIST-0156,Women farmers in Maharashtra were not aware of the previous scheme. Run awareness camps before the deadline.,2024-09-26 12:46:00,HIST-0024,Maharashtra,Women farmer,Online portal,negative
