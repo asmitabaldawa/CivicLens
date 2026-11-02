@@ -1,4 +1,4 @@
-"""Prompt templates for evidence-grounded Groq reports."""
+"""Prompt templates for evidence-grounded model reports."""
 
 from __future__ import annotations
 

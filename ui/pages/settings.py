@@ -7,13 +7,18 @@ import json
 
 import streamlit as st
 
-from llm import GroqClient, GroqError
+from llm import GroqError, OllamaError, PROVIDERS, make_client
 from ui.components import badge, metric_row, note, page_heading, section
 from utils.state import (
     DEFAULT_SETTINGS,
     groq_api_key,
     groq_key_source,
     navigate,
+    ollama_base_url,
+    ollama_base_url_source,
+    ollama_model,
+    ollama_model_source,
+    report_provider,
 )
 from utils.theme import ACCENT, PRIMARY
 
@@ -295,48 +300,62 @@ def _render_model_form(settings: dict) -> None:
         note("Clause mapping is enabled but no policy document or clause column is loaded.", "warn")
 
 
-def _discover_models() -> None:
-    with st.spinner("Asking Groq which chat models this key can use…"):
+_REPORT_PROVIDER_ERRORS = (GroqError, OllamaError)
+
+
+def _reporting_client(provider: str):
+    if provider == "ollama":
+        return make_client("ollama", base_url=ollama_base_url(), model=ollama_model() or None)
+    return make_client("groq", api_key=groq_api_key(), model=st.session_state.get("groq_model") or None)
+
+
+def _discover_models(provider: str) -> None:
+    name = "Ollama" if provider == "ollama" else "Groq"
+    with st.spinner(f"Asking {name} which chat models are available…"):
         try:
-            client = GroqClient(api_key=groq_api_key(), model=st.session_state.get("groq_model") or None)
+            client = _reporting_client(provider)
             models = client.list_models(refresh=True)
             chosen = client.choose_model()
-            st.session_state["available_models"] = models
-            st.session_state["groq_model"] = chosen
+            if provider == "ollama":
+                st.session_state["ollama_models"] = models
+                st.session_state["ollama_model"] = chosen
+            else:
+                st.session_state["available_models"] = models
+                st.session_state["groq_model"] = chosen
             st.session_state["toast"] = (f"Found {len(models)} chat model(s). Using {chosen}.", "success")
             st.rerun()
-        except GroqError as exc:
+        except _REPORT_PROVIDER_ERRORS as exc:
             st.error(exc.user_message())
             if exc.detail:
-                with st.expander("Technical detail from Groq"):
+                with st.expander(f"Technical detail from {name}"):
                     st.code(exc.detail[:3_000])
         except Exception as exc:
             st.error(f"Could not discover models: {type(exc).__name__}: {exc}")
 
 
-def _test_connection() -> None:
-    with st.spinner("Testing the Groq connection…"):
+def _test_connection(provider: str) -> None:
+    name = "Ollama" if provider == "ollama" else "Groq"
+    with st.spinner(f"Testing the {name} connection…"):
         try:
-            client = GroqClient(api_key=groq_api_key(), model=st.session_state.get("groq_model") or None)
-            info = client.test_connection()
+            info = _reporting_client(provider).test_connection()
             st.success(
                 f"Connected in {info['latency_seconds']:.2f}s. "
                 f"{len(info['models'])} chat model(s) available. Using `{info['chosen']}`."
             )
-        except GroqError as exc:
+        except _REPORT_PROVIDER_ERRORS as exc:
             st.error(exc.user_message())
             if exc.detail:
-                with st.expander("Technical detail from Groq"):
+                with st.expander(f"Technical detail from {name}"):
                     st.code(exc.detail[:3_000])
         except Exception as exc:
             st.error(f"Connection test failed: {type(exc).__name__}: {exc}")
 
 
-def _render_groq() -> None:
+def _render_groq_provider() -> None:
     key = groq_api_key()
     source = groq_key_source()
 
-    section("Groq reporting layer", "Optional. The analytics pipeline never depends on Groq.")
+    section("Groq · hosted API", "Optional. Reports are grounded in the evidence bundle and the key stays in this session.")
     if key:
         st.markdown(
             f"{badge('key configured', 'ok')} &nbsp; source: <strong>{source}</strong>",
@@ -344,8 +363,8 @@ def _render_groq() -> None:
         )
     else:
         note(
-            "No Groq key is configured. The deterministic offline report is fully available. "
-            "A key is only needed for model-written summaries.",
+            "No Groq key is configured. The deterministic offline report is fully available, and a local Ollama "
+            "model can be used instead. A key is only needed for Groq-written summaries.",
             "warn",
         )
 
@@ -380,12 +399,18 @@ def _render_groq() -> None:
 
     st.write("")
     c1, c2 = st.columns(2)
+    discover_clicked = False
+    test_clicked = False
     with c1:
         if st.button("Discover available models", width="stretch", disabled=not bool(key), key="settings_discover_models"):
-            _discover_models()
+            discover_clicked = True
     with c2:
         if st.button("Test connection", width="stretch", disabled=not bool(key), key="settings_test_connection"):
-            _test_connection()
+            test_clicked = True
+    if discover_clicked:
+        _discover_models("groq")
+    if test_clicked:
+        _test_connection("groq")
 
     models = st.session_state.get("available_models") or []
     if models:
@@ -410,9 +435,89 @@ def _render_groq() -> None:
         st.session_state["groq_model"] = typed.strip()
 
     st.caption(
-        "The reporting layer sends a compact evidence bundle — aggregated findings and a few trimmed excerpts — "
-        "not the raw uploaded file. Reports are drafts to verify against the dashboard."
+        "Groq receives a compact evidence bundle — aggregated findings and a few trimmed excerpts — not the raw "
+        "uploaded file. Reports are drafts to verify against the dashboard."
     )
+
+
+def _render_ollama_provider() -> None:
+    section("Ollama · local models", "Optional and offline. Uses the Ollama server already running on this machine; no key or new package is needed.")
+    st.markdown(
+        f"{badge('local', 'ok')} &nbsp; URL source: <strong>{ollama_base_url_source()}</strong>",
+        unsafe_allow_html=True,
+    )
+    entered_url = st.text_input(
+        "Ollama base URL",
+        value=st.session_state.get("ollama_base_url") or "",
+        key="settings_ollama_base_url",
+        placeholder=ollama_base_url(),
+        help="Leave blank to use OLLAMA_BASE_URL or http://localhost:11434.",
+    )
+    if entered_url.strip() != str(st.session_state.get("ollama_base_url") or ""):
+        st.session_state["ollama_base_url"] = entered_url.strip()
+        st.session_state["ollama_models"] = []
+
+    c1, c2 = st.columns(2)
+    discover_clicked = False
+    test_clicked = False
+    with c1:
+        if st.button("Discover local models", width="stretch", key="settings_ollama_discover_models"):
+            discover_clicked = True
+    with c2:
+        if st.button("Test local connection", width="stretch", key="settings_ollama_test_connection"):
+            test_clicked = True
+    if discover_clicked:
+        _discover_models("ollama")
+    if test_clicked:
+        _test_connection("ollama")
+
+    models = st.session_state.get("ollama_models") or []
+    if models:
+        current = st.session_state.get("ollama_model")
+        if current not in models:
+            current = models[0]
+        selected = st.selectbox(
+            "Ollama model",
+            options=models,
+            index=models.index(current),
+            key="settings_ollama_model_select",
+            help="Only chat models installed on the local server are listed.",
+        )
+        st.session_state["ollama_model"] = selected
+    else:
+        typed = st.text_input(
+            "Ollama model (optional)",
+            value=st.session_state.get("ollama_model", ""),
+            placeholder="leave blank to use the first installed chat model",
+            key="settings_ollama_model_text",
+        )
+        st.session_state["ollama_model"] = typed.strip()
+
+    st.caption(
+        f"Model source: {ollama_model_source()}. Start Ollama with `ollama serve` and pull a model with "
+        "`ollama pull llama3.2`. `OLLAMA_BASE_URL` and `OLLAMA_MODEL` are also read from `.env`. "
+        "The evidence stays on this machine."
+    )
+
+
+def _render_reporting() -> None:
+    section(
+        "Reporting providers",
+        "Optional. The analytics pipeline never depends on a language model, and the deterministic offline report always works.",
+    )
+    st.radio(
+        "Default provider",
+        options=list(PROVIDERS),
+        format_func=lambda value: PROVIDERS.get(value, value),
+        key="report_provider",
+        horizontal=True,
+    )
+    st.caption("The Report page opens with this provider selected. You can switch there without changing the default.")
+
+    st.write("")
+    _render_groq_provider()
+    st.write("")
+    _render_ollama_provider()
 
 
 def _render_application() -> None:
@@ -420,6 +525,12 @@ def _render_application() -> None:
     results = st.session_state.get("results")
     job = st.session_state.get("analysis_job")
     key = groq_api_key()
+    provider = report_provider()
+    if provider == "ollama":
+        reporting_value, reporting_sub = "Ollama · local", ollama_base_url_source()
+    else:
+        reporting_value = "Groq · configured" if key else "Groq · offline"
+        reporting_sub = groq_key_source()
 
     section("Session snapshot")
     if isinstance(job, dict):
@@ -442,9 +553,9 @@ def _render_application() -> None:
             },
             {"label": "Analysis", "value": analysis_value, "sub": analysis_sub, "accent": ACCENT},
             {
-                "label": "Groq",
-                "value": "Configured" if key else "Offline",
-                "sub": groq_key_source(),
+                "label": "Reporting",
+                "value": reporting_value,
+                "sub": reporting_sub,
                 "accent": "#10B981" if key else "#F59E0B",
             },
             {
@@ -528,10 +639,17 @@ def render() -> None:
 
     page_heading(
         "Settings",
-        "Tune the evidence engines and thresholds, configure Groq for this session, inspect optional dependencies, "
-        "and control the running application.",
+        "Tune the evidence engines and thresholds, configure Groq or a local Ollama model for this session, "
+        "inspect optional dependencies, and control the running application.",
         icon="⚙",
     )
+    provider = report_provider()
+    if provider == "ollama":
+        reporting_value, reporting_sub = "Ollama · local", ollama_base_url_source()
+    elif groq_api_key():
+        reporting_value, reporting_sub = "Groq · configured", groq_key_source()
+    else:
+        reporting_value, reporting_sub = "Offline fallback", "no Groq key"
     metric_row(
         [
             {
@@ -553,16 +671,16 @@ def render() -> None:
                 "accent": "#F59E0B",
             },
             {
-                "label": "Groq",
-                "value": "Configured" if groq_api_key() else "Offline",
-                "sub": groq_key_source(),
-                "accent": "#10B981" if groq_api_key() else "#64748B",
+                "label": "Reporting",
+                "value": reporting_value,
+                "sub": reporting_sub,
+                "accent": ACCENT,
             },
         ]
     )
     st.write("")
 
-    tabs = st.tabs(["Analysis", "Models", "Groq", "Application"])
+    tabs = st.tabs(["Analysis", "Models", "Reporting", "Application"])
     with tabs[0]:
         _render_analysis_form(settings)
         has_dataset, _, has_clause = _profile_context()
@@ -585,6 +703,6 @@ def render() -> None:
             "info",
         )
     with tabs[2]:
-        _render_groq()
+        _render_reporting()
     with tabs[3]:
         _render_application()

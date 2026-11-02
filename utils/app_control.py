@@ -67,6 +67,7 @@ def reset_session(keep_dataset: bool = False) -> None:
         "bench_sentiment",
         "bench_retrieval",
         "available_models",
+        "ollama_models",
     ):
         st.session_state.pop(key, None)
     if not keep_dataset:

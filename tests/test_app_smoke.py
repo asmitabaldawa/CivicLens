@@ -169,3 +169,43 @@ def test_pages_render_with_pipeline_results(toy_df, toy_profile, toy_results, po
     meta = at.session_state["groq_report_meta"]
     assert meta.get("backend") == "offline"
     assert not at.exception
+
+
+def test_report_page_switches_between_groq_and_ollama(toy_df, toy_profile, toy_results, policy_text):
+    at = _app()
+    at.session_state["raw_df"] = toy_df
+    at.session_state["dataset_name"] = "toy.csv"
+    at.session_state["profile"] = toy_profile
+    at.session_state["policy_text"] = policy_text
+    at.session_state["results"] = toy_results
+    at.session_state["page"] = "report"
+    at.run()
+
+    assert at.session_state["report_provider"] == "groq"
+    assert any(button.label == "Generate Groq report" for button in at.button)
+
+    provider_radios = [widget for widget in at.radio if widget.key == "report_provider"]
+    assert len(provider_radios) == 1
+    provider_radios[0].set_value("ollama")
+    at.run()
+
+    assert at.session_state["report_provider"] == "ollama"
+    labels = [button.label for button in at.button]
+    assert "Generate Ollama report" in labels
+    assert "Generate Groq report" not in labels
+    assert any(widget.label == "Ollama base URL" for widget in at.text_input)
+    assert not at.exception
+    assert not _page_errors(at)
+
+
+def test_settings_page_exposes_both_reporting_providers(toy_results):
+    at = _app()
+    at.session_state["results"] = toy_results
+    at.session_state["page"] = "settings"
+    at.run()
+
+    assert any(widget.label == "Default provider" for widget in at.radio)
+    assert any(widget.label == "Ollama base URL" for widget in at.text_input)
+    assert any(button.label == "Discover local models" for button in at.button)
+    assert any(button.label == "Test local connection" for button in at.button)
+    assert not at.exception

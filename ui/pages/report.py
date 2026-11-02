@@ -1,4 +1,4 @@
-"""Groq-generated, evidence-grounded reporting with an offline fallback."""
+"""Evidence-grounded reporting with hosted Groq or a local Ollama model."""
 
 from __future__ import annotations
 
@@ -6,26 +6,62 @@ import json
 
 import streamlit as st
 
-from llm import GroqClient, GroqError, REPORT_TYPES, build_evidence_bundle, build_local_report, evidence_to_text
+from llm import (
+    GroqError,
+    OllamaError,
+    PROVIDERS,
+    REPORT_TYPES,
+    build_evidence_bundle,
+    build_local_report,
+    evidence_to_text,
+    make_client,
+)
 from ui.components import (
-    download_frame,
     empty_state,
     metric_row,
     note,
     page_heading,
     section,
 )
-from utils.state import get_results, groq_api_key, groq_key_source, has_results, navigate
+from utils.state import (
+    get_results,
+    groq_api_key,
+    groq_key_source,
+    has_results,
+    ollama_base_url,
+    ollama_base_url_source,
+    ollama_model,
+    ollama_model_source,
+    report_provider,
+)
 from utils.theme import FAINT, MUTED, PRIMARY
 
 _REPORT_CHOICES = list(REPORT_TYPES.keys())
+_PROVIDER_ERRORS = (GroqError, OllamaError)
+_PROVIDER_NAMES = {"groq": "Groq", "ollama": "Ollama"}
 
 
-def _client() -> GroqClient:
-    return GroqClient(
+def _provider_name(provider: str | None = None) -> str:
+    return _PROVIDER_NAMES.get(provider or report_provider(), "Model")
+
+
+def _client():
+    provider = report_provider()
+    if provider == "ollama":
+        return make_client(
+            "ollama",
+            base_url=ollama_base_url(),
+            model=ollama_model() or None,
+        )
+    return make_client(
+        "groq",
         api_key=groq_api_key(),
         model=st.session_state.get("groq_model") or None,
     )
+
+
+def _provider_ready() -> bool:
+    return bool(groq_api_key()) if report_provider() == "groq" else True
 
 
 def _store_report(text: str, meta: dict) -> None:
@@ -33,79 +69,197 @@ def _store_report(text: str, meta: dict) -> None:
     st.session_state["groq_report_meta"] = meta
 
 
-def _render_key_panel() -> None:
-    key = groq_api_key()
-    source = groq_key_source()
-    if key:
+def _render_provider_panel() -> None:
+    provider = report_provider()
+    provider_label = _provider_name(provider)
+    if provider == "groq":
+        key = groq_api_key()
+        source = groq_key_source()
+        if key:
+            st.markdown(
+                f"<span class='cl-badge ok'>Groq configured</span> &nbsp; key source: <strong>{source}</strong>",
+                unsafe_allow_html=True,
+            )
+        else:
+            note(
+                "No Groq API key is configured. You can still generate the deterministic offline evidence report "
+                "below, use a local Ollama model instead, or add a key here. Keys are kept in this session only.",
+                "warn",
+            )
+        with st.expander("Connect to Groq", expanded=not bool(key)):
+            entered = st.text_input("Groq API key", type="password", key="groq_key_input", placeholder="gsk_…")
+            c1, c2, c3 = st.columns([1, 1, 1.4])
+            with c1:
+                if st.button("Use key", key="use_groq_key", disabled=not entered.strip()):
+                    st.session_state["groq_key"] = entered.strip()
+                    st.session_state["available_models"] = []
+                    st.session_state["toast"] = ("Groq key stored for this session.", "success")
+                    st.rerun()
+            with c2:
+                if st.button("Clear key", key="clear_groq_key", disabled=not st.session_state.get("groq_key")):
+                    st.session_state["groq_key"] = ""
+                    st.session_state["available_models"] = []
+                    st.session_state["toast"] = ("Session key cleared.", "info")
+                    st.rerun()
+            with c3:
+                st.caption(".env and Streamlit secrets are also supported. Settings has the same controls.")
+    else:
         st.markdown(
-            f"<span class='cl-badge ok'>Groq configured</span> &nbsp; key source: <strong>{source}</strong>",
+            f"<span class='cl-badge ok'>Ollama · local</span> &nbsp; URL source: <strong>{ollama_base_url_source()}</strong>",
             unsafe_allow_html=True,
         )
-    else:
-        note(
-            "No Groq API key is configured. You can still generate the deterministic offline evidence report below, "
-            "or add a key in Settings. The key is kept in this session only and is never written to disk by CivicLens.",
-            "warn",
-        )
-    with st.expander("Use a key for this session", expanded=not bool(key)):
-        entered = st.text_input("Groq API key", type="password", key="groq_key_input", placeholder="gsk_…")
+        with st.expander("Connect to Ollama", expanded=True):
+            entered_url = st.text_input(
+                "Ollama base URL",
+                value=st.session_state.get("ollama_base_url") or "",
+                key="ollama_base_url_input",
+                placeholder=ollama_base_url(),
+                help="Leave blank to use OLLAMA_BASE_URL or http://localhost:11434.",
+            )
+            if entered_url.strip() != str(st.session_state.get("ollama_base_url") or ""):
+                st.session_state["ollama_base_url"] = entered_url.strip()
+                st.session_state["ollama_models"] = []
+            st.caption(
+                "Run `ollama serve` on this machine and pull a model such as `ollama pull llama3.2`. "
+                "No API key is used and the evidence never leaves the local machine."
+            )
+
+    with st.expander(f"{provider_label} model", expanded=False):
         c1, c2, c3 = st.columns([1, 1, 1.4])
+        discover_clicked = False
+        test_clicked = False
         with c1:
-            if st.button("Use key", key="use_groq_key", disabled=not entered.strip()):
-                st.session_state["groq_key"] = entered.strip()
-                st.session_state["available_models"] = []
-                st.session_state["toast"] = ("Groq key stored for this session.", "success")
-                st.rerun()
+            if st.button("Discover models", key="discover_models", disabled=not _provider_ready()):
+                discover_clicked = True
         with c2:
-            if st.button("Clear key", key="clear_groq_key", disabled=not st.session_state.get("groq_key")):
-                st.session_state["groq_key"] = ""
-                st.session_state["available_models"] = []
-                st.session_state["toast"] = ("Session key cleared.", "info")
-                st.rerun()
+            if st.button("Test connection", key="test_connection", disabled=not _provider_ready()):
+                test_clicked = True
         with c3:
-            st.caption(".env and Streamlit secrets are also supported. Settings has the same controls.")
+            if provider == "groq":
+                models = st.session_state.get("available_models") or []
+                current = st.session_state.get("groq_model")
+                if models:
+                    if current not in models:
+                        current = models[0]
+                    selected = st.selectbox("Model", models, index=models.index(current), key="groq_model_select")
+                    st.session_state["groq_model"] = selected
+                else:
+                    typed = st.text_input(
+                        "Model (blank = auto-discover)",
+                        value=st.session_state.get("groq_model", ""),
+                        key="groq_model_text",
+                        placeholder="leave blank",
+                    )
+                    st.session_state["groq_model"] = typed.strip()
+            else:
+                models = st.session_state.get("ollama_models") or []
+                current = st.session_state.get("ollama_model")
+                if models:
+                    if current not in models:
+                        current = models[0]
+                    selected = st.selectbox(
+                        "Model",
+                        models,
+                        index=models.index(current),
+                        key="ollama_model_select",
+                    )
+                    st.session_state["ollama_model"] = selected
+                else:
+                    typed = st.text_input(
+                        "Model (blank = auto-discover)",
+                        value=st.session_state.get("ollama_model", ""),
+                        key="ollama_model_text",
+                        placeholder="leave blank",
+                    )
+                    st.session_state["ollama_model"] = typed.strip()
+        if discover_clicked:
+            _discover_models()
+        if test_clicked:
+            _test_connection()
+        if provider == "groq":
+            st.caption(
+                "CivicLens asks the API which models the key can use, so it does not depend on a hard-coded "
+                "model name that may be retired."
+            )
+        else:
+            st.caption(
+                f"Model source: {ollama_model_source()}. CivicLens asks the local server which models are installed "
+                "and uses the first one unless you choose another."
+            )
 
 
 def _discover_models() -> None:
-    if not groq_api_key():
+    provider = report_provider()
+    name = _provider_name(provider)
+    if provider == "groq" and not groq_api_key():
         return
-    with st.spinner("Asking Groq which chat models this key can use…"):
+    with st.spinner(f"Asking {name} which chat models are available…"):
         try:
             client = _client()
             models = client.list_models(refresh=True)
             chosen = client.choose_model()
-            st.session_state["available_models"] = models
-            st.session_state["groq_model"] = chosen
+            if provider == "ollama":
+                st.session_state["ollama_models"] = models
+                st.session_state["ollama_model"] = chosen
+            else:
+                st.session_state["available_models"] = models
+                st.session_state["groq_model"] = chosen
             st.session_state["toast"] = (f"Found {len(models)} chat model(s). Using {chosen}.", "success")
-        except GroqError as exc:
+            st.rerun()
+        except _PROVIDER_ERRORS as exc:
             st.error(exc.user_message())
             if exc.detail:
                 with st.expander("Technical detail"):
                     st.code(exc.detail)
         except Exception as exc:
-            st.error(f"Could not discover models: {exc}")
-    st.rerun()
+            st.error(f"Could not discover models: {type(exc).__name__}: {exc}")
+
+
+def _test_connection() -> None:
+    provider = report_provider()
+    name = _provider_name(provider)
+    with st.spinner(f"Testing the {name} connection…"):
+        try:
+            info = _client().test_connection()
+            st.success(
+                f"Connected in {info['latency_seconds']:.2f}s. "
+                f"{len(info['models'])} chat model(s) available. Using `{info['chosen']}`."
+            )
+        except _PROVIDER_ERRORS as exc:
+            st.error(exc.user_message())
+            if exc.detail:
+                with st.expander(f"Technical detail from {name}"):
+                    st.code(exc.detail[:3000])
+        except Exception as exc:
+            st.error(f"Connection test failed: {type(exc).__name__}: {exc}")
 
 
 def _generate(report_type: str, question: str, audience: str, *, stream: bool = False) -> None:
+    provider = report_provider()
+    name = _provider_name(provider)
     bundle = st.session_state.get("evidence_bundle")
     if bundle is None:
         bundle = build_evidence_bundle(get_results())
     client = _client()
+    stored = False
     try:
-        with st.spinner("Groq is writing from the structured evidence…"):
+        with st.spinner(f"{name} is writing from the structured evidence…"):
             result = client.generate_report(
                 bundle=bundle,
                 report_type=report_type,
                 question=question or None,
                 audience=audience,
-                model=st.session_state.get("groq_model") or None,
+                model=(
+                    st.session_state.get("ollama_model") or ollama_model() or None
+                    if provider == "ollama"
+                    else st.session_state.get("groq_model") or None
+                ),
                 stream=stream,
             )
         _store_report(
             result.text,
             {
-                "backend": "groq",
+                "backend": provider,
                 "model": result.model,
                 "report_type": report_type,
                 "latency_seconds": result.latency_seconds,
@@ -115,39 +269,49 @@ def _generate(report_type: str, question: str, audience: str, *, stream: bool = 
                 "question": question,
             },
         )
-        st.session_state["toast"] = ("Groq report generated.", "success")
-    except GroqError as exc:
+        st.session_state["toast"] = (f"{name} report generated.", "success")
+        stored = True
+    except _PROVIDER_ERRORS as exc:
         st.error(exc.user_message())
         if exc.detail:
-            with st.expander("Technical detail from Groq", expanded=False):
+            with st.expander(f"Technical detail from {name}", expanded=False):
                 st.code(exc.detail[:3000])
         note(
-            "No report was stored. You can retry, switch model in Settings, or generate the deterministic offline report.",
+            "No report was stored. You can retry, switch the provider or model, or generate the deterministic "
+            "offline report.",
             "warn",
         )
     except Exception as exc:
-        st.error(f"Groq reporting failed: {type(exc).__name__}: {exc}")
-    st.rerun()
+        st.error(f"{name} reporting failed: {type(exc).__name__}: {exc}")
+    if stored:
+        st.rerun()
 
 
 def _generate_structured(report_type: str, question: str) -> None:
+    provider = report_provider()
+    name = _provider_name(provider)
     bundle = st.session_state.get("evidence_bundle")
     if bundle is None:
         bundle = build_evidence_bundle(get_results())
     client = _client()
+    stored = False
     try:
-        with st.spinner("Groq is assembling a structured brief…"):
+        with st.spinner(f"{name} is assembling a structured brief…"):
             payload, result = client.generate_structured_report(
                 bundle=bundle,
                 report_type=report_type,
                 question=question or None,
-                model=st.session_state.get("groq_model") or None,
+                model=(
+                    st.session_state.get("ollama_model") or ollama_model() or None
+                    if provider == "ollama"
+                    else st.session_state.get("groq_model") or None
+                ),
             )
         st.session_state["groq_structured"] = payload
         _store_report(
             json.dumps(payload, ensure_ascii=False, indent=2),
             {
-                "backend": "groq-json",
+                "backend": f"{provider}-json",
                 "model": result.model,
                 "report_type": report_type,
                 "latency_seconds": result.latency_seconds,
@@ -157,14 +321,16 @@ def _generate_structured(report_type: str, question: str) -> None:
             },
         )
         st.session_state["toast"] = ("Structured brief generated.", "success")
-    except GroqError as exc:
+        stored = True
+    except _PROVIDER_ERRORS as exc:
         st.error(exc.user_message())
         if exc.detail:
-            with st.expander("Technical detail from Groq"):
+            with st.expander(f"Technical detail from {name}"):
                 st.code(exc.detail[:3000])
     except Exception as exc:
         st.error(f"Structured generation failed: {type(exc).__name__}: {exc}")
-    st.rerun()
+    if stored:
+        st.rerun()
 
 
 def _offline_report(report_type: str) -> None:
@@ -233,6 +399,14 @@ def _render_structured(payload: dict) -> None:
         st.code(json.dumps(payload, ensure_ascii=False, indent=2), language="json")
 
 
+def _backend_label(value: str) -> str:
+    if value == "offline":
+        return "offline template"
+    if value.endswith("-json"):
+        return f"{_provider_name(value[:-5])} · structured JSON"
+    return _provider_name(value)
+
+
 def render() -> None:
     if not has_results():
         empty_state(
@@ -250,20 +424,30 @@ def render() -> None:
     evidence_text = evidence_to_text(bundle)
 
     page_heading(
-        "Groq report",
-        "The analytics pipeline finds the evidence. Groq explains it. Nothing is sent except the compact structured bundle on this page.",
+        "Report",
+        "The analytics pipeline finds the evidence; a reporting model explains it. Use hosted Groq, a local Ollama "
+        "model, or the deterministic offline template. Nothing is sent except the compact structured bundle below.",
         icon="✦",
     )
     metric_row(
         [
             {"label": "Evidence size", "value": f"{len(evidence_text):,}", "sub": "characters in the prompt bundle", "accent": PRIMARY},
-            {"label": "Rows represented", "value": f"{results.get('n_analyzed', 0):,}", "sub": "aggregated, not raw upload", "accent": "#0EA5A4"},
-            {"label": "Warnings carried", "value": f"{len(bundle.get('warnings', [])):,}", "sub": "ethical and method notes", "accent": "#F59E0B"},
-            {"label": "Reporting backend", "value": "Groq + offline", "sub": "fallback always available", "accent": "#64748B"},
+            {"label": "Rows represented", "value": f"{results.get('n_analyzed', 0):,}", "sub": "aggregated, not raw upload", "accent": MUTED},
+            {"label": "Warnings carried", "value": f"{len(bundle.get('warnings', [])):,}", "sub": "ethical and method notes", "accent": FAINT},
+            {"label": "Reporting backend", "value": f"{_provider_name()} + offline", "sub": "fallback always available", "accent": MUTED},
         ]
     )
     st.write("")
-    _render_key_panel()
+
+    section("Reporting provider", "Groq is hosted; Ollama runs on this machine. Both are optional and neither changes the analysis.")
+    st.radio(
+        "Provider",
+        options=list(PROVIDERS),
+        format_func=lambda value: PROVIDERS.get(value, value),
+        key="report_provider",
+        horizontal=True,
+    )
+    _render_provider_panel()
 
     st.write("")
     section("Report settings")
@@ -281,63 +465,44 @@ def render() -> None:
         )
         st.caption("The question is answered only from the evidence bundle. Missing evidence is reported as missing.")
 
-    with st.expander("Groq model", expanded=False):
-        key_ready = bool(groq_api_key())
-        c1, c2, c3 = st.columns([1, 1, 1.4])
-        with c1:
-            if st.button("Discover models", key="discover_models", disabled=not key_ready):
-                _discover_models()
-        with c2:
-            if st.button("Test connection", key="test_groq_connection", disabled=not key_ready):
-                try:
-                    info = _client().test_connection()
-                    st.success(f"Connected. {len(info['models'])} chat model(s) available. Using {info['chosen']}.")
-                except GroqError as exc:
-                    st.error(exc.user_message())
-                except Exception as exc:
-                    st.error(f"Connection test failed: {exc}")
-        with c3:
-            models = st.session_state.get("available_models") or []
-            if models:
-                current = st.session_state.get("groq_model")
-                if current not in models:
-                    current = models[0]
-                selected = st.selectbox("Model", models, index=models.index(current), key="groq_model_select")
-                st.session_state["groq_model"] = selected
-            else:
-                typed = st.text_input(
-                    "Model (blank = auto-discover)",
-                    value=st.session_state.get("groq_model", ""),
-                    key="groq_model_text",
-                    placeholder="leave blank",
-                )
-                st.session_state["groq_model"] = typed.strip()
-        st.caption("CivicLens asks the API which models the key can use, so it does not depend on a hard-coded model name that may be retired.")
-
     st.write("")
-    enabled = bool(groq_api_key())
+    provider = report_provider()
+    name = _provider_name(provider)
+    enabled = _provider_ready()
     c1, c2, c3 = st.columns([1.2, 1.2, 1])
+    generate_clicked = False
+    offline_clicked = False
+    structured_clicked = False
     with c1:
-        if st.button("Generate Groq report", type="primary", width="stretch", disabled=not enabled):
-            _generate(report_type, question, audience)
+        if st.button(f"Generate {name} report", type="primary", width="stretch", disabled=not enabled):
+            generate_clicked = True
     with c2:
         if st.button("Generate offline evidence report", width="stretch"):
-            _offline_report(report_type)
+            offline_clicked = True
     with c3:
         if st.button("Structured JSON brief", width="stretch", disabled=not enabled):
-            _generate_structured(report_type, question)
-    st.caption("The offline report is deterministic and uses no external service. Compare it with the Groq version to see what the model adds.")
+            structured_clicked = True
+    if generate_clicked:
+        _generate(report_type, question, audience)
+    if offline_clicked:
+        _offline_report(report_type)
+    if structured_clicked:
+        _generate_structured(report_type, question)
+    st.caption(
+        "The offline report is deterministic and uses no external service. Compare it with a model-written version "
+        "to see what the model adds."
+    )
 
     report = st.session_state.get("groq_report")
     meta = st.session_state.get("groq_report_meta") or {}
     structured = st.session_state.get("groq_structured")
     if report:
         st.write("")
-        section("Report", f"{meta.get('report_type', '')} · {meta.get('backend', '')}")
+        section("Report", f"{meta.get('report_type', '')} · {_backend_label(str(meta.get('backend', '')))}")
         backend = str(meta.get("backend", ""))
         if backend == "offline":
             note("This is the deterministic offline report. No language model was called.", "info")
-        elif backend.startswith("groq"):
+        else:
             usage = meta.get("usage") or {}
             token_text = (
                 f" · {usage.get('total_tokens', 0)} tokens"
@@ -348,7 +513,7 @@ def render() -> None:
                 f"Model: {meta.get('model', 'n/a')} · latency {meta.get('latency_seconds', 0):.2f}s{token_text} · "
                 "generated from the evidence bundle only"
             )
-        if backend == "groq-json" and structured:
+        if backend.endswith("-json") and structured:
             _render_structured(structured)
         else:
             with st.container(border=True):
@@ -366,10 +531,10 @@ def render() -> None:
                     st.markdown(f"- {warning}")
 
     st.write("")
-    with st.expander("Inspect the evidence bundle sent to Groq", expanded=False):
+    with st.expander("Inspect the evidence bundle", expanded=False):
         st.caption(
-            "Representative comments are trimmed, and only aggregated findings plus a small number of excerpts are included. "
-            "The full raw dataset is never sent."
+            "Representative comments are trimmed, and only aggregated findings plus a small number of excerpts are "
+            "included. The full raw dataset is never sent to Groq, and an Ollama model runs locally."
         )
         st.json(bundle)
         st.download_button(
@@ -381,7 +546,7 @@ def render() -> None:
         )
 
     note(
-        "Groq can make mistakes. Treat generated prose as a draft explanation of the evidence, not as a new source of facts. "
-        "Every number should be checkable against the dashboard pages and the evidence bundle.",
+        "Language models can make mistakes. Treat generated prose as a draft explanation of the evidence, not as a "
+        "new source of facts. Every number should be checkable against the dashboard pages and the evidence bundle.",
         "warn",
     )
