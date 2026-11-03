@@ -171,6 +171,36 @@ def test_pages_render_with_pipeline_results(toy_df, toy_profile, toy_results, po
     assert not at.exception
 
 
+def test_review_integrity_page_renders(toy_df, toy_profile, toy_results, policy_text):
+    at = _app()
+    at.session_state["raw_df"] = toy_df
+    at.session_state["dataset_name"] = "toy.csv"
+    at.session_state["profile"] = toy_profile
+    at.session_state["policy_text"] = policy_text
+    at.session_state["results"] = toy_results
+
+    at.session_state["page"] = "review_integrity"
+    at.run()
+    assert not at.exception, [exception.value for exception in at.exception]
+    assert not _page_errors(at)
+
+    # The page exposes the three analyses and a provider selector.
+    assert any(widget.label == "General consensus" for widget in at.tabs)
+    assert any(widget.label == "Bot-spam signals" for widget in at.tabs)
+    assert any(widget.label == "Constructive criticism" for widget in at.tabs)
+    assert any(widget.label == "Provider" for widget in at.radio)
+    assert any("Generate offline evidence briefing" == b.label for b in at.button)
+    assert not at.exception
+
+
+def test_review_integrity_page_empty_state():
+    at = _app()
+    at.session_state["page"] = "review_integrity"
+    at.run()
+    assert not at.exception, [exception.value for exception in at.exception]
+    assert not _page_errors(at)
+
+
 def test_report_page_switches_between_groq_and_ollama(toy_df, toy_profile, toy_results, policy_text):
     at = _app()
     at.session_state["raw_df"] = toy_df

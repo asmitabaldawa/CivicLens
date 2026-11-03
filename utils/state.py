@@ -24,6 +24,7 @@ PAGES: list[tuple[str, str, str]] = [
     ("arguments", "Arguments", "⇄"),
     ("blindspots", "Blind spots", "◈"),
     ("comparison", "TF-IDF vs BM25", "⚖"),
+    ("review_integrity", "Review integrity", "🛡"),
     ("report", "Report", "✦"),
     ("settings", "Settings", "⚙"),
 ]

@@ -19,6 +19,7 @@ _FEATURES = [
     ("Arguments", "Extract claims, reasons and stance so reasoning can be read alongside volume."),
     ("Blind spots", "Rank rare, specific, evidence-rich themes for human review. Rare is not automatically important."),
     ("TF-IDF vs BM25", "Benchmark the classic baseline against Okapi Best Match 25 on your own labels."),
+    ("Review integrity", "Spot rating-tanking spam signals, read the general consensus, and separate constructive criticism from noise."),
     ("Evidence reporting", "Turn structured evidence into a grounded briefing with hosted Groq or a local Ollama model. Offline fallback always available."),
 ]
 

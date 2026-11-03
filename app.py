@@ -32,7 +32,7 @@ from utils.theme import inject_css
 _NAV_GROUPS = [
     ("Workspace", ("home", "data")),
     ("Evidence", ("overview", "topics", "constructiveness", "coordination", "policy", "arguments", "blindspots")),
-    ("Synthesis", ("comparison", "report")),
+    ("Synthesis", ("comparison", "review_integrity", "report")),
     ("System", ("settings",)),
 ]
 _PAGE_LABELS = {key: label for key, label, _ in PAGES}

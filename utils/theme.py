@@ -457,10 +457,9 @@ def inject_css() -> None:
 
 def apply_plotly_theme(fig: go.Figure, *, height: int | None = None, showlegend: bool | None = None) -> go.Figure:
     fig.update_layout(
-        template="plotly_white",
         font=dict(family='"Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif', color=INK, size=11),
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="white",
+        plot_bgcolor="white",
         margin=dict(l=8, r=8, t=36, b=8),
         colorway=CATEGORICAL,
         hoverlabel=dict(bgcolor="white", bordercolor=BORDER, font=dict(color=INK, size=11)),
