@@ -3,8 +3,9 @@
 Run with:
     streamlit run app.py
 
-The analytical pipeline is local and deterministic. Groq is only used by the
-reporting page, and only after structured evidence has been produced.
+The analytical pipeline is local and deterministic. Groq or a local Ollama
+model is only used by the reporting page, and only after structured evidence
+has been produced.
 """
 
 from __future__ import annotations
@@ -23,13 +24,15 @@ from utils.state import (
     groq_key_source,
     init_state,
     navigate,
+    ollama_base_url_source,
+    report_provider,
 )
 from utils.theme import inject_css
 
 _NAV_GROUPS = [
     ("Workspace", ("home", "data")),
     ("Evidence", ("overview", "topics", "constructiveness", "coordination", "policy", "arguments", "blindspots")),
-    ("Synthesis", ("comparison", "report")),
+    ("Synthesis", ("comparison", "review_integrity", "report")),
     ("System", ("settings",)),
 ]
 _PAGE_LABELS = {key: label for key, label, _ in PAGES}
@@ -96,7 +99,13 @@ def _sidebar_status() -> None:
     rows = f"{len(df):,}" if df is not None else "—"
     dataset = st.session_state.get("dataset_name") or "none loaded"
     policy = "loaded" if st.session_state.get("policy_text") else "none"
-    groq = "configured" if key else "offline fallback"
+    provider = report_provider()
+    if provider == "ollama":
+        reporting, reporting_tone = "ollama · local", ""
+    elif key:
+        reporting, reporting_tone = "groq · configured", ""
+    else:
+        reporting, reporting_tone = "offline fallback", "is-muted"
 
     def line(label: str, value: str, tone: str = "") -> str:
         classes = f" {tone}".strip()
@@ -112,11 +121,13 @@ def _sidebar_status() -> None:
         + line("Rows", rows)
         + line("Analysis", analysis, analysis_tone)
         + line("Policy", policy, "" if policy == "loaded" else "is-muted")
-        + line("Groq", groq, "" if key else "is-muted")
+        + line("Reporting", reporting, reporting_tone)
         + "</div>",
         unsafe_allow_html=True,
     )
-    if key:
+    if provider == "ollama":
+        st.caption(f"Ollama URL source: {ollama_base_url_source()}.")
+    elif key:
         st.caption(f"Key source: {groq_key_source()}.")
 
 

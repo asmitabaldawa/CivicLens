@@ -1,4 +1,4 @@
-"""Compact, evidence-only packing for the Groq reporting layer.
+"""Compact, evidence-only packing for the reporting layer.
 
 Why this exists
 ---------------

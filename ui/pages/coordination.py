@@ -52,6 +52,8 @@ def _heatmap(df: pd.DataFrame, indices: list[int], method: str) -> go.Figure:
             colorscale=INK_SCALE,
             zmin=0,
             zmax=1,
+            xgap=2,
+            ygap=2,
             hovertemplate="%{x} ↔ %{y}: %{z:.3f}<extra></extra>",
             colorbar=dict(title="Similarity", thickness=8),
         )
@@ -107,7 +109,7 @@ def render() -> None:
 
     tab_clusters, tab_explore = st.tabs(["Cluster review", "All flagged comments"])
     with tab_clusters:
-        left, right = st.columns([1, 1.1])
+        left, right = st.columns([1, 1.55])
         with left:
             section("Similarity distribution")
             plot(similarity_histogram(df["coordination_similarity"].tolist(), float(summary.get("threshold", 0.9))), height=300, key="coord_similarity_hist")

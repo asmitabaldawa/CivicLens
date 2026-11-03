@@ -19,14 +19,15 @@ _FEATURES = [
     ("Arguments", "Extract claims, reasons and stance so reasoning can be read alongside volume."),
     ("Blind spots", "Rank rare, specific, evidence-rich themes for human review. Rare is not automatically important."),
     ("TF-IDF vs BM25", "Benchmark the classic baseline against Okapi Best Match 25 on your own labels."),
-    ("Groq reporting", "Turn structured evidence into an evidence-grounded briefing. Offline fallback always available."),
+    ("Review integrity", "Spot rating-tanking spam signals, read the general consensus, and separate constructive criticism from noise."),
+    ("Evidence reporting", "Turn structured evidence into a grounded briefing with hosted Groq or a local Ollama model. Offline fallback always available."),
 ]
 
 _STEPS = [
     ("Ingest any feedback file", "CSV, XLSX, JSON, text, Markdown or PDF, with text pasted directly if preferred."),
     ("Profile the columns", "Roles, missingness and supportable analyses are detected before the pipeline runs."),
     ("Run the adaptive analysis", "Deterministic and local. The core workflow needs no model downloads."),
-    ("Explore or report", "Read the evidence, then ask Groq to explain it — never the other way round."),
+    ("Explore or report", "Read the evidence, then ask Groq or a local model to explain it — never the other way round."),
 ]
 
 
@@ -57,7 +58,7 @@ def render() -> None:
 <h1>Understand what people actually said —<br>and what a frequency count would miss.</h1>
 <p class="cl-sub">CivicLens ingests feedback from almost any source, profiles it automatically, and builds a
 structured evidence map: sentiment, emotion, topics, constructive reasoning, similarity signals, policy
-clauses, arguments and potential blind spots. Groq explains the evidence; it does not invent it.</p>
+clauses, arguments and potential blind spots. Groq or a local Ollama model explains the evidence; it does not invent it.</p>
 <div class="cl-meta">
 <span class="cl-chip">Any-source ingestion</span>
 <span class="cl-chip">Adaptive analysis</span>

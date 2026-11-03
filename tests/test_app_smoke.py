@@ -169,3 +169,73 @@ def test_pages_render_with_pipeline_results(toy_df, toy_profile, toy_results, po
     meta = at.session_state["groq_report_meta"]
     assert meta.get("backend") == "offline"
     assert not at.exception
+
+
+def test_review_integrity_page_renders(toy_df, toy_profile, toy_results, policy_text):
+    at = _app()
+    at.session_state["raw_df"] = toy_df
+    at.session_state["dataset_name"] = "toy.csv"
+    at.session_state["profile"] = toy_profile
+    at.session_state["policy_text"] = policy_text
+    at.session_state["results"] = toy_results
+
+    at.session_state["page"] = "review_integrity"
+    at.run()
+    assert not at.exception, [exception.value for exception in at.exception]
+    assert not _page_errors(at)
+
+    # The page exposes the three analyses and a provider selector.
+    assert any(widget.label == "General consensus" for widget in at.tabs)
+    assert any(widget.label == "Bot-spam signals" for widget in at.tabs)
+    assert any(widget.label == "Constructive criticism" for widget in at.tabs)
+    assert any(widget.label == "Provider" for widget in at.radio)
+    assert any("Generate offline evidence briefing" == b.label for b in at.button)
+    assert not at.exception
+
+
+def test_review_integrity_page_empty_state():
+    at = _app()
+    at.session_state["page"] = "review_integrity"
+    at.run()
+    assert not at.exception, [exception.value for exception in at.exception]
+    assert not _page_errors(at)
+
+
+def test_report_page_switches_between_groq_and_ollama(toy_df, toy_profile, toy_results, policy_text):
+    at = _app()
+    at.session_state["raw_df"] = toy_df
+    at.session_state["dataset_name"] = "toy.csv"
+    at.session_state["profile"] = toy_profile
+    at.session_state["policy_text"] = policy_text
+    at.session_state["results"] = toy_results
+    at.session_state["page"] = "report"
+    at.run()
+
+    assert at.session_state["report_provider"] == "groq"
+    assert any(button.label == "Generate Groq report" for button in at.button)
+
+    provider_radios = [widget for widget in at.radio if widget.key == "report_provider"]
+    assert len(provider_radios) == 1
+    provider_radios[0].set_value("ollama")
+    at.run()
+
+    assert at.session_state["report_provider"] == "ollama"
+    labels = [button.label for button in at.button]
+    assert "Generate Ollama report" in labels
+    assert "Generate Groq report" not in labels
+    assert any(widget.label == "Ollama base URL" for widget in at.text_input)
+    assert not at.exception
+    assert not _page_errors(at)
+
+
+def test_settings_page_exposes_both_reporting_providers(toy_results):
+    at = _app()
+    at.session_state["results"] = toy_results
+    at.session_state["page"] = "settings"
+    at.run()
+
+    assert any(widget.label == "Default provider" for widget in at.radio)
+    assert any(widget.label == "Ollama base URL" for widget in at.text_input)
+    assert any(button.label == "Discover local models" for button in at.button)
+    assert any(button.label == "Test local connection" for button in at.button)
+    assert not at.exception

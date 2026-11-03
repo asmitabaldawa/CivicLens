@@ -1,8 +1,9 @@
-"""Deterministic offline report used when Groq is unavailable.
+"""Deterministic offline report used when no model provider is available.
 
 This is not a language-model output. It is a template filled only with numbers
 that already exist in the evidence bundle, so the Report page remains useful
-without an API key and gives the Groq report something to be compared against.
+without a Groq key or a local Ollama server, and gives model-written reports
+something to be compared against.
 """
 
 from __future__ import annotations

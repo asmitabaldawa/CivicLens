@@ -24,7 +24,8 @@ PAGES: list[tuple[str, str, str]] = [
     ("arguments", "Arguments", "⇄"),
     ("blindspots", "Blind spots", "◈"),
     ("comparison", "TF-IDF vs BM25", "⚖"),
-    ("report", "Groq report", "✦"),
+    ("review_integrity", "Review integrity", "🛡"),
+    ("report", "Report", "✦"),
     ("settings", "Settings", "⚙"),
 ]
 
@@ -77,6 +78,10 @@ _REQUIRED_KEYS = {
     "groq_structured": None,
     "groq_key": "",
     "groq_model": "",
+    "report_provider": "groq",
+    "ollama_base_url": "",
+    "ollama_model": "",
+    "ollama_models": [],
     "show_exit": False,
     "show_reset": False,
     "toast": None,
@@ -84,10 +89,28 @@ _REQUIRED_KEYS = {
 }
 
 
+_ENV_LOADED = False
+
+
+def _load_env_file() -> None:
+    """Load ``.env`` once so provider settings are visible to the UI helpers."""
+    global _ENV_LOADED
+    if _ENV_LOADED:
+        return
+    _ENV_LOADED = True
+    try:
+        from dotenv import load_dotenv
+
+        load_dotenv(override=False)
+    except Exception:
+        pass
+
+
 def init_state() -> None:
+    _load_env_file()
     for key, value in _REQUIRED_KEYS.items():
         if key not in st.session_state:
-            st.session_state[key] = value.copy() if isinstance(value, dict) else value
+            st.session_state[key] = value.copy() if isinstance(value, (dict, list)) else value
     if not st.session_state.get("settings"):
         st.session_state["settings"] = dict(DEFAULT_SETTINGS)
     # Fill any settings added after the session started.
@@ -260,3 +283,43 @@ def secret_api_key() -> str:
         return str(st.secrets.get("GROQ_API_KEY", "")).strip()
     except Exception:
         return ""
+
+
+DEFAULT_OLLAMA_BASE_URL = "http://localhost:11434"
+
+
+def report_provider() -> str:
+    """Return the selected reporting provider, defaulting to Groq."""
+    provider = str(st.session_state.get("report_provider") or "groq").strip().lower()
+    return provider if provider in {"groq", "ollama"} else "groq"
+
+
+def ollama_base_url() -> str:
+    """Session value first, then ``OLLAMA_BASE_URL``, then localhost."""
+    value = str(st.session_state.get("ollama_base_url") or "").strip()
+    if not value:
+        value = (os.getenv("OLLAMA_BASE_URL") or "").strip()
+    return value or DEFAULT_OLLAMA_BASE_URL
+
+
+def ollama_base_url_source() -> str:
+    if str(st.session_state.get("ollama_base_url") or "").strip():
+        return "entered this session"
+    if (os.getenv("OLLAMA_BASE_URL") or "").strip():
+        return ".env / environment"
+    return "local default"
+
+
+def ollama_model() -> str:
+    value = str(st.session_state.get("ollama_model") or "").strip()
+    if value:
+        return value
+    return (os.getenv("OLLAMA_MODEL") or "").strip()
+
+
+def ollama_model_source() -> str:
+    if str(st.session_state.get("ollama_model") or "").strip():
+        return "selected this session"
+    if (os.getenv("OLLAMA_MODEL") or "").strip():
+        return ".env / environment"
+    return "auto-discover"
