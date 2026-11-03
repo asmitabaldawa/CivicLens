@@ -1,3 +1,4 @@
+# Core runtime dependencies (installed by default).
 streamlit>=1.51,<2
 pandas>=2.0,<3
 numpy>=1.24,<3
@@ -7,6 +8,24 @@ plotly>=5.18,<8
 python-dotenv>=1.0,<2
 groq>=0.13
 openpyxl>=3.1,<4
-pypdf>=4.0,<7
-networkx>=3.1,<4
-joblib>=1.3,<2
+pypdf>=4.0,<7          # PDF text extraction fallback (PyMuPDF preferred below)
+networkx>=3.1,<4        # argument graphs
+joblib>=1.3,<2          # caching for expensive model loading
+matplotlib>=3.7,<4      # temporal and dashboard visualisations
+
+# Optional heavy ML dependencies.
+# Install with: pip install -r requirements-optional.txt
+# These enable DistilBERT/RoBERTa sentiment, sentence-transformer embeddings,
+# BERTopic topic modelling, and PyMuPDF-based PDF extraction.
+# transformers>=4.40,<5
+# torch>=2.2,<3
+# sentence-transformers>=2.2,<4
+# bertopic>=0.3,<1
+# PyMuPDF>=1.23,<2
+
+# Optional reporting dependency.
+# reportlab>=3.6,<5      # downloadable PDF reports
+
+# Optional NLP parsing dependencies.
+# nltk>=3.8,<4           # dependency / semantic parsing for argument mining
+# spacy>=3.7,<4          # dependency parsing for argument mining

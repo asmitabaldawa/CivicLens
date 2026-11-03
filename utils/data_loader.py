@@ -173,27 +173,35 @@ def _read_text_bytes(data: bytes) -> pd.DataFrame:
 
 def _read_pdf_bytes(data: bytes) -> pd.DataFrame:
     pages: list[dict[str, Any]] = []
+    # PyMuPDF (fitz) is preferred per the project spec; fall back to pypdf.
     try:
-        from pypdf import PdfReader
+        import fitz  # type: ignore
 
-        reader = PdfReader(io.BytesIO(data))
-        for page_number, page in enumerate(reader.pages, start=1):
+        document = fitz.open(stream=data, filetype="pdf")
+        for page_number, page in enumerate(document, start=1):
             try:
-                page_text = page.extract_text() or ""
+                page_text = page.get_text() or ""
             except Exception:
                 page_text = ""
             for paragraph in split_paragraphs(page_text, min_chars=25):
                 pages.append({"text": paragraph, "page": page_number})
+        document.close()
     except ImportError:
         try:
-            import fitz  # type: ignore
+            from pypdf import PdfReader
 
-            document = fitz.open(stream=data, filetype="pdf")
-            for page_number, page in enumerate(document, start=1):
-                for paragraph in split_paragraphs(page.get_text(), min_chars=25):
+            reader = PdfReader(io.BytesIO(data))
+            for page_number, page in enumerate(reader.pages, start=1):
+                try:
+                    page_text = page.extract_text() or ""
+                except Exception:
+                    page_text = ""
+                for paragraph in split_paragraphs(page_text, min_chars=25):
                     pages.append({"text": paragraph, "page": page_number})
         except ImportError as exc:
-            raise DataLoadError("Reading PDFs needs pypdf. Run: pip install pypdf") from exc
+            raise DataLoadError(
+                "Reading PDFs needs PyMuPDF (preferred) or pypdf. Run: pip install PyMuPDF"
+            ) from exc
     except Exception as exc:
         raise DataLoadError(f"Could not read the PDF: {exc}") from exc
 

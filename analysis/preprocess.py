@@ -7,6 +7,7 @@ import re
 import unicodedata
 from typing import Iterable
 
+import pandas as pd
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 
 _URL_RE = re.compile(r"https?://\S+|www\.\S+", re.I)
@@ -195,3 +196,47 @@ def truncate(text: object, max_chars: int = 240) -> str:
     if len(cleaned) <= max_chars:
         return cleaned
     return cleaned[: max_chars - 1].rstrip() + "…"
+
+
+# ---------------------------------------------------------------------------
+# Timestamp normalisation
+# ---------------------------------------------------------------------------
+
+_TIMESTAMP_OUTPUT_FORMAT = "%Y-%m-%d"
+
+
+def parse_timestamp(value: object) -> pd.Timestamp | None:
+    """Parse a single value into a pandas Timestamp, or ``None`` if unparseable."""
+    if value is None:
+        return None
+    try:
+        if value != value:  # NaN / NaT
+            return None
+    except Exception:
+        pass
+    try:
+        parsed = pd.to_datetime(str(value).strip(), errors="coerce")
+    except Exception:
+        return None
+    if pd.isna(parsed):
+        return None
+    return parsed
+
+
+def normalize_timestamp(value: object, output_format: str = _TIMESTAMP_OUTPUT_FORMAT) -> str | None:
+    """Normalise a single timestamp to a stable string (default ISO date)."""
+    parsed = parse_timestamp(value)
+    if parsed is None:
+        return None
+    try:
+        return parsed.strftime(output_format)
+    except (ValueError, TypeError):
+        return None
+
+
+def normalize_timestamps(series: Iterable[object], output_format: str = _TIMESTAMP_OUTPUT_FORMAT) -> list[str | None]:
+    """Normalise an iterable of timestamps to stable strings.
+
+    Unparseable values become ``None`` so callers can drop or flag them.
+    """
+    return [normalize_timestamp(value, output_format=output_format) for value in series]

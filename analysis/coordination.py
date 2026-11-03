@@ -44,6 +44,19 @@ def _build_matrix(texts: Sequence[str], method: str):
     documents = [str(text or "") for text in texts]
     matrix = None
     vectorizer = None
+    if method == "embedding":
+        try:
+            from .embeddings import encode  # imported here to keep it optional
+
+            matrix = encode(documents)
+        except Exception as exc:  # pragma: no cover - optional dependency
+            raise RuntimeError(
+                "Semantic embedding coordination needs sentence-transformers. "
+                "Install requirements-optional.txt or choose tfidf/bm25."
+            ) from exc
+        if matrix is None or matrix.shape[1] == 0:
+            matrix = None
+        return matrix, None
     # Very small or near-identical groups can make every term exceed max_df.
     # Retry without the upper document-frequency cut before giving up.
     for max_df in (0.96, 1.0):

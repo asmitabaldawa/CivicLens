@@ -23,6 +23,7 @@ from ui.components import (
     page_heading,
     section,
 )
+from utils.pdf_export import build_pdf_report, REPORTLAB_AVAILABLE as PDF_AVAILABLE
 from utils.state import (
     get_results,
     groq_api_key,
@@ -525,6 +526,24 @@ def render() -> None:
             mime="text/markdown",
             key="download_markdown_report",
         )
+        if PDF_AVAILABLE:
+            try:
+                pdf_bytes = build_pdf_report(
+                    bundle=st.session_state.get("evidence_bundle", {}),
+                    report_text=report,
+                    meta=meta,
+                )
+                st.download_button(
+                    "Download report (.pdf)",
+                    data=pdf_bytes,
+                    file_name=f"civiclens_report_{meta.get('backend', 'report')}.pdf",
+                    mime="application/pdf",
+                    key="download_pdf_report",
+                )
+            except Exception as exc:  # pragma: no cover - reportlab optional
+                st.caption(f"PDF export unavailable: {exc}")
+        else:
+            st.caption("Install reportlab (`pip install reportlab`) to enable PDF export.")
         if meta.get("warnings"):
             with st.expander("Generation warnings"):
                 for warning in meta["warnings"]:

@@ -16,6 +16,14 @@ import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
+try:  # pragma: no cover - networkx is a core dependency but guard anyway
+    import networkx as nx  # type: ignore
+
+    NETWORKX_AVAILABLE = True
+except Exception:  # pragma: no cover - optional at runtime
+    nx = None  # type: ignore[assignment]
+    NETWORKX_AVAILABLE = False
+
 from .clause_mapping import infer_stance
 from .lexicon import ALTERNATIVE_MARKERS, CLAIM_CUES, CONCERN_MARKERS, REASON_MARKERS
 from .preprocess import clean_text, normalize_text, split_sentences, truncate
@@ -263,6 +271,43 @@ def _build_graph(clusters: list[dict], max_claims: int = 24) -> dict:
             add_edge(claim_id, clause_id, "concerns", clause["count"])
 
     return {"nodes": list(nodes.values()), "edges": edges}
+
+
+def build_networkx_graph(clusters: list[dict], max_claims: int = 24):
+    """Build a NetworkX :class:`DiGraph` from argument clusters.
+
+    Nodes are claims, stances, reasons and clauses; edges represent
+    "leans", "supported by" and "concerns" relationships. Edge weights reflect
+    cluster size. Returns ``None`` when NetworkX is not installed.
+    """
+    if not NETWORKX_AVAILABLE or nx is None:
+        return None
+    graph = nx.DiGraph()
+    for cluster in clusters[:max_claims]:
+        claim_id = f"claim:{cluster['cluster_id']}"
+        graph.add_node(
+            claim_id,
+            label=truncate(cluster["claim"], 86),
+            type="claim",
+            size=cluster["size"],
+            stance=cluster["dominant_stance"],
+            sentiment=cluster["dominant_sentiment"],
+            full_claim=cluster["claim"],
+        )
+        stance_id = f"stance:{cluster['dominant_stance']}"
+        graph.add_node(stance_id, label=cluster["dominant_stance"], type="stance", stance=cluster["dominant_stance"])
+        graph.add_edge(claim_id, stance_id, relation="leans", weight=float(cluster["size"]))
+
+        for reason_idx, reason in enumerate(cluster["reasons"][:2]):
+            reason_id = f"reason:{cluster['cluster_id']}:{reason_idx}"
+            graph.add_node(reason_id, label=truncate(reason, 76), type="reason", full_text=reason)
+            graph.add_edge(claim_id, reason_id, relation="supported by", weight=1.0)
+
+        for clause in cluster["clauses"][:2]:
+            clause_id = f"clause:{clause['clause_id']}"
+            graph.add_node(clause_id, label=f"Clause {clause['clause_id']}", type="clause", clause=clause["clause_id"])
+            graph.add_edge(claim_id, clause_id, relation="concerns", weight=float(clause["count"]))
+    return graph
 
 
 def argument_table(claims: Sequence[dict]) -> list[dict]:

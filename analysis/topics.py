@@ -13,6 +13,16 @@ from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from .preprocess import normalize_text
 from .sentiment import SENTIMENT_LABELS
 
+try:  # pragma: no cover - bertopic is an optional heavy dependency
+    from bertopic import BERTopic  # type: ignore
+    from sentence_transformers import SentenceTransformer  # type: ignore
+
+    BERTOPIC_AVAILABLE = True
+except Exception:  # pragma: no cover - optional dependency
+    BERTopic = None  # type: ignore[assignment]
+    SentenceTransformer = None  # type: ignore[assignment]
+    BERTOPIC_AVAILABLE = False
+
 THEME_RULES: list[tuple[str, set[str]]] = [
     ("Cost & affordability", {"cost", "costs", "price", "prices", "expensive", "afford", "affordable", "subsidy", "subsidies", "money", "budget", "income", "financial", "finance", "loan", "debt", "rupees", "rs", "payment", "amount", "fund", "funding"}),
     ("Eligibility & exclusions", {"eligibility", "eligible", "ineligible", "threshold", "hectare", "hectares", "landholding", "land", "tenant", "sharecropper", "exclude", "excluded", "exclusion", "criteria", "qualify", "smallholder", "marginal"}),
@@ -122,6 +132,17 @@ def discover_topics(
     warnings: list[str] = []
     method = method.lower()
 
+    if method == "bertopic":
+        return _discover_topics_bertopic(
+            documents,
+            n_docs,
+            sentiment_labels,
+            emotion_labels,
+            n_topics,
+            random_state,
+            warnings,
+        )
+
     try:
         if method == "nmf":
             vectorizer = TfidfVectorizer(
@@ -208,6 +229,79 @@ def discover_topics(
         method=method,
         n_topics=len(topic_info),
         vocabulary_size=int(matrix.shape[1]),
+        warnings=warnings,
+    )
+
+
+def _discover_topics_bertopic(
+    documents: Sequence[str],
+    n_docs: int,
+    sentiment_labels: Sequence[str] | None,
+    emotion_labels: Sequence[str] | None,
+    n_topics: int | None,
+    random_state: int,
+    warnings: list[str],
+) -> TopicResult:
+    """Discover topics with BERTopic (sentence-transformers + HDBSCAN)."""
+    if not BERTOPIC_AVAILABLE:
+        raise RuntimeError("BERTopic is not installed. Install requirements-optional.txt or choose lda/nmf.")
+    try:
+        embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
+        topic_model = BERTopic(
+            embedding_model=embedding_model,
+            nr_topics=n_topics,
+            calculate_probabilities=True,
+            verbose=False,
+        )
+        # BERTopic expects raw (non-normalised) documents for its internal pipeline.
+        topics, probabilities = topic_model.fit_transform(list(documents))
+        topic_info_raw = topic_model.get_topic_info()
+    except Exception as exc:
+        warnings.append(f"BERTopic failed ({exc}); falling back to LDA.")
+        return discover_topics(
+            list(documents),
+            sentiment_labels=sentiment_labels,
+            emotion_labels=emotion_labels,
+            n_topics=n_topics,
+            method="lda",
+            random_state=random_state,
+        )
+
+    topic_info: list[dict] = []
+    labels = np.asarray(topics, dtype=int)
+    probabilities = np.asarray(probabilities, dtype=float) if probabilities is not None else np.ones(n_docs)
+    topic_id_to_label = {}
+    for _, row in topic_info_raw.iterrows():
+        topic_id = int(row["Topic"])
+        topic_id_to_label[topic_id] = str(row.get("Name") or f"Topic {topic_id}")
+    for topic_id in sorted(topic_id_to_label):
+        member_indices = np.where(labels == topic_id)[0]
+        if len(member_indices) == 0:
+            continue
+        topic_words = topic_model.get_topic(topic_id) or []
+        keywords = [str(word) for word, _ in topic_words[:10]]
+        representative = member_indices[np.argsort(-probabilities[member_indices])[:5]]
+        topic_info.append(
+            {
+                "id": topic_id,
+                "label": topic_id_to_label[topic_id],
+                "keywords": keywords,
+                "size": int(len(member_indices)),
+                "share": round(float(len(member_indices) / n_docs * 100), 1),
+                "mean_probability": round(float(np.mean(probabilities[member_indices])), 3),
+                "representative_indices": [int(idx) for idx in representative],
+                "sentiment": _topic_sentiment_distribution(member_indices, sentiment_labels),
+                "emotion": _topic_emotion_distribution(member_indices, emotion_labels),
+            }
+        )
+    topic_info.sort(key=lambda item: item["size"], reverse=True)
+    return TopicResult(
+        labels=labels,
+        probabilities=probabilities,
+        topic_info=topic_info,
+        method="bertopic",
+        n_topics=len(topic_info),
+        vocabulary_size=0,
         warnings=warnings,
     )
 

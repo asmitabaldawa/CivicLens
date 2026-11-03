@@ -57,6 +57,35 @@ def _frame_from_upload(uploaded) -> pd.DataFrame:
     return read_uploaded_file(uploaded)
 
 
+def _add_source_and_ids(frame: pd.DataFrame, source_file: str) -> pd.DataFrame:
+    """Tag a loaded frame with its source file and stable per-row record IDs."""
+    out = frame.copy()
+    out["source_file"] = source_file
+    if "record_id" not in out.columns:
+        out.insert(
+            0,
+            "record_id",
+            [f"{source_file}::{idx}" for idx in range(len(out))],
+        )
+    return out
+
+
+def _combine_uploads(frames: list[pd.DataFrame], names: list[str]) -> pd.DataFrame:
+    """Concatenate multiple uploads into one frame with source identifiers.
+
+    Different column structures are handled by pandas outer-join alignment;
+    missing cells are preserved as NA so the profiler can report them.
+    """
+    tagged = [_add_source_and_ids(frame, name) for frame, name in zip(frames, names)]
+    combined = pd.concat(tagged, ignore_index=True, sort=False)
+    # Deterministic ordering so re-uploads give stable record IDs.
+    combined = combined.sort_values(["source_file", "record_id"], kind="mergesort").reset_index(drop=True)
+    combined = combined.reset_index(drop=True)
+    combined["record_id"] = [f"{row['source_file']}::{idx}" for idx, row in combined.iterrows()]
+    combined.attrs["source_file"] = "; ".join(names)
+    return combined
+
+
 def _extract_text_document(uploaded) -> str:
     frame = read_uploaded_file(uploaded)
     if frame is None or len(frame) == 0:
@@ -72,27 +101,36 @@ def _extract_text_document(uploaded) -> str:
 def _render_upload() -> None:
     section("Upload feedback", "Any tabular or text source. The profiler adapts to the columns you provide.")
     uploaded = st.file_uploader(
-        "Drop a feedback file",
+        "Drop feedback file(s)",
         type=["csv", "tsv", "xlsx", "xls", "xlsm", "json", "jsonl", "ndjson", "txt", "md", "markdown", "pdf"],
+        accept_multiple_files=True,
         key="feedback_uploader",
-        help="CSV, Excel, JSON, JSONL, TXT, Markdown or PDF. One row per comment is ideal.",
+        help="CSV, Excel, JSON, JSONL, TXT, Markdown or PDF. You may upload several files at once; they are combined into one dataset with a source_file column and stable record IDs.",
     )
     if uploaded is not None:
-        signature = _signature(uploaded)
+        signature = _signature(uploaded[0]) if len(uploaded) == 1 else "multi:" + ",".join(
+            _signature(f) for f in uploaded
+        )
         if st.session_state.get("last_upload_signature") != signature:
             try:
-                frame = _frame_from_upload(uploaded)
+                frames = [_frame_from_upload(f) for f in uploaded]
+                names = [getattr(f, "name", f"file_{idx}") for idx, f in enumerate(uploaded)]
+                if len(frames) == 1:
+                    frame = frames[0]
+                    frame.attrs["source_file"] = names[0]
+                else:
+                    frame = _combine_uploads(frames, names)
                 if frame is None or len(frame) == 0:
-                    raise ValueError("The file contained no readable rows.")
+                    raise ValueError("The uploaded files contained no readable rows.")
                 st.session_state["last_upload_signature"] = signature
-                set_dataset(frame, uploaded.name, {"kind": "upload"})
+                set_dataset(frame, " + ".join(names), {"kind": "upload", "file_count": len(uploaded)})
                 st.session_state["toast"] = (
-                    f"Loaded {len(frame):,} rows from {uploaded.name}. Check the detected schema.",
+                    f"Loaded {len(frame):,} rows from {len(uploaded)} file(s). Check the detected schema.",
                     "success",
                 )
                 st.rerun()
             except Exception as exc:
-                st.error(f"Could not read **{uploaded.name}**: {exc}")
+                st.error(f"Could not read the uploaded file(s): {exc}")
                 st.session_state["last_upload_signature"] = signature
 
     left, right = st.columns([1, 1])
