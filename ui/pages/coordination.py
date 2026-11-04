@@ -20,7 +20,7 @@ from ui.components import (
     similarity_histogram,
 )
 from utils.state import get_results
-from utils.theme import INK_SCALE, PRIMARY, SENTIMENT_COLORS, apply_plotly_theme
+from utils.theme import INK_SCALE, MUTED, PRIMARY, SENTIMENT_COLORS, apply_plotly_theme
 
 
 def _cluster_frame(cluster: dict) -> pd.DataFrame:
@@ -95,10 +95,10 @@ def render() -> None:
                 "label": "Comments in a cluster",
                 "value": f"{summary.get('flagged_comments', 0):,}",
                 "sub": f"{summary.get('pct_flagged', 0):.1f}% of analysed comments",
-                "accent": "#F59E0B",
+                "accent": "#C46A2A",
             },
-            {"label": "Elevated-similarity clusters", "value": f"{summary.get('elevated_clusters', 0):,}", "accent": SENTIMENT_COLORS["negative"]},
-            {"label": "Similarity threshold", "value": f"{summary.get('threshold', 0):.2f}", "sub": str(summary.get("method", "TF-IDF")), "accent": "#64748B"},
+            {"label": "Elevated-similarity clusters", "value": f"{summary.get('elevated_clusters', 0):,}", "accent": "#B3402F"},
+            {"label": "Similarity threshold", "value": f"{summary.get('threshold', 0):.2f}", "sub": str(summary.get("method", "TF-IDF")), "accent": MUTED},
         ]
     )
     st.write("")
@@ -157,7 +157,7 @@ def render() -> None:
                     for column in ("author_id", "date", "region", "channel"):
                         if column in df.columns and pd.notna(row.get(column)):
                             meta.append(f"{column}: {row.get(column)}")
-                    comment_block(row.get("analysis_text", ""), meta, accent="#4F46E5", max_chars=440)
+                    comment_block(row.get("analysis_text", ""), meta, accent="#C46A2A", max_chars=440)
 
         section("All comments in this cluster", "Use the original text and metadata for human review.")
         indices = [int(index) for index in cluster.get("representative_indices", [])]

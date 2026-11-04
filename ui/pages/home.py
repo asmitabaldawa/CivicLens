@@ -54,17 +54,10 @@ def _steps_html() -> str:
 def render() -> None:
     st.markdown(
         """<div class="cl-hero">
-<div class="cl-eyebrow">Feedback intelligence · policy blind-spot analysis</div>
-<h1>Understand what people actually said —<br>and what a frequency count would miss.</h1>
-<p class="cl-sub">CivicLens ingests feedback from almost any source, profiles it automatically, and builds a
+<h1>Sentiment and Authenticity Analysis for feedback</h1>
+<p class="cl-sub">Ingests feedback from almost any source, profiles it automatically, and builds a
 structured evidence map: sentiment, emotion, topics, constructive reasoning, similarity signals, policy
 clauses, arguments and potential blind spots. Groq or a local Ollama model explains the evidence; it does not invent it.</p>
-<div class="cl-meta">
-<span class="cl-chip">Any-source ingestion</span>
-<span class="cl-chip">Adaptive analysis</span>
-<span class="cl-chip">Clause-level evidence</span>
-<span class="cl-chip">Human review first</span>
-</div>
 </div>""",
         unsafe_allow_html=True,
     )

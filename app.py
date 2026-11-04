@@ -31,56 +31,68 @@ from utils.state import (
 )
 from utils.theme import inject_css
 
-_NAV_GROUPS = [
-    ("Workspace", ("home", "data")),
-    ("Evidence", ("overview", "topics", "constructiveness", "coordination", "policy", "arguments", "blindspots")),
-    ("Synthesis", ("comparison", "review_integrity", "report")),
-    ("System", ("settings",)),
+# --------------------------------------------------------------------------- navigation
+# Pages grouped into sections shown as a top bar. Clicking a section opens its
+# first page; each page can expose its own subsections internally.
+_NAV_SECTIONS: list[tuple[str, tuple[str, ...], str]] = [
+    ("Workspace", ("home", "data"), "Ingest, profile and prepare your data."),
+    ("Evidence", ("overview", "topics", "constructiveness", "coordination", "policy", "arguments", "blindspots"), "Explore what the analysis surfaced."),
+    ("Synthesis", ("comparison", "review_integrity", "report"), "Compare, review integrity and generate reports."),
+    ("System", ("settings",), "Configure the application and manage the session."),
 ]
+_SECTION_OF_PAGE = {page: section for section, pages, _ in _NAV_SECTIONS for page in pages}
 _PAGE_LABELS = {key: label for key, label, _ in PAGES}
+_PAGE_ICONS = {key: icon for key, _, icon in PAGES}
 
 
-def _sidebar() -> None:
-    with st.sidebar:
-        st.markdown(
-            """<div class="cl-brand">
-<div class="cl-logo">CL</div>
-<div>
-  <div class="cl-brand-name">CivicLens</div>
-  <div class="cl-brand-tag">Feedback intelligence</div>
+def _top_bar() -> None:
+    """Horizontal top navigation bar with brand, section buttons and session
+    controls. Replaces the sidebar navigation list so the sidebar stays lean."""
+    current = st.session_state.get("page", "home")
+    current_section = _SECTION_OF_PAGE.get(current, "Workspace")
+
+    st.markdown(
+        """<div class="cl-top-bar">
+<div class="cl-top-bar-brand">
+  <div class="cl-top-bar-logo">CL</div>
+  <div>
+    <div class="cl-top-bar-name">CivicLens</div>
+    <div class="cl-top-bar-tag">Feedback intelligence</div>
+  </div>
 </div>
-</div>""",
-            unsafe_allow_html=True,
-        )
+<div class="cl-top-bar-nav">""",
+        unsafe_allow_html=True,
+    )
 
-        current = st.session_state.get("page", "home")
-        for group, pages in _NAV_GROUPS:
-            st.markdown(f'<div class="cl-nav-label">{group}</div>', unsafe_allow_html=True)
-            for page in pages:
-                if page not in _PAGE_LABELS:
-                    continue
-                if st.button(
-                    _PAGE_LABELS[page],
-                    key=f"nav_{page}",
-                    type="primary" if current == page else "secondary",
-                    width="stretch",
-                ):
-                    navigate(page)
-                    st.rerun()
+    cols = st.columns(len(_NAV_SECTIONS), gap="small")
+    for col, (section_key, pages, desc) in zip(cols, _NAV_SECTIONS):
+        is_active = section_key == current_section
+        with col:
+            if st.button(
+                section_key,
+                key=f"top_nav_{section_key}",
+                type="primary" if is_active else "secondary",
+                help=desc,
+                width="stretch",
+            ):
+                navigate(pages[0])
+                st.rerun()
 
-        st.divider()
-        _sidebar_status()
+    st.markdown('</div><div class="cl-top-bar-controls">', unsafe_allow_html=True)
 
-        st.markdown('<div class="cl-nav-label">Session controls</div>', unsafe_allow_html=True)
-        if st.button("↺  Reset session", key="sidebar_reset", width="stretch"):
+    c1, c2 = st.columns(2, gap="small")
+    with c1:
+        if st.button("↺ Reset session", key="top_reset", width="stretch"):
             st.session_state["show_reset"] = True
             st.session_state["show_exit"] = False
             st.rerun()
-        if st.button("⏻  Exit CivicLens", key="sidebar_exit", width="stretch"):
+    with c2:
+        if st.button("⏻ Exit", key="top_exit", width="stretch"):
             st.session_state["show_exit"] = True
             st.session_state["show_reset"] = False
             st.rerun()
-        st.caption("Exit stops the local Streamlit server process, not just this tab.")
+
+    st.markdown("</div></div>", unsafe_allow_html=True)
 
 
 def _sidebar_status() -> None:
@@ -133,6 +145,12 @@ def _sidebar_status() -> None:
         st.caption(f"Key source: {groq_key_source()}.")
 
 
+def _sidebar() -> None:
+    """Lean sidebar: session status only. Navigation lives in the top bar."""
+    with st.sidebar:
+        _sidebar_status()
+
+
 def _toast() -> None:
     value = st.session_state.pop("toast", None)
     if not value:
@@ -158,7 +176,7 @@ def _job_monitor() -> None:
 def _render_page(page: str) -> None:
     if page not in PAGE_TITLES:
         page = "home"
-        st.session_state["page"] = page
+        st.session_state["page"] = "home"
     try:
         module = importlib.import_module(f"ui.pages.{page}")
         module.render()
@@ -170,14 +188,8 @@ def _render_page(page: str) -> None:
 
 @st.dialog("Exit CivicLens")
 def _exit_dialog() -> None:
-    st.markdown(
-        "This will **terminate the local Streamlit server process** that is running CivicLens. "
-        "The browser tab will lose its connection and you will need to start the app again."
-    )
+    st.markdown("This will **terminate the local Streamlit server process**")
     st.caption(f"Process ID: {os.getpid()} · results that were not downloaded will be lost.")
-    st.warning(
-        "Use this only when you are finished. To clear results without stopping the server, use Reset session instead."
-    )
     left, right = st.columns(2)
     with left:
         if st.button("Cancel", width="stretch", key="exit_cancel"):
@@ -187,7 +199,7 @@ def _exit_dialog() -> None:
         if st.button("Stop the server", type="primary", width="stretch", key="exit_confirm"):
             st.session_state["show_exit"] = False
             request_shutdown()
-            st.success("Stopping CivicLens… You can close this tab.")
+            st.success("You can close this tab now.")
             st.stop()
 
 
@@ -234,12 +246,12 @@ def main() -> None:
         page_title="CivicLens · Feedback Intelligence",
         page_icon="🏛️",
         layout="wide",
-        initial_sidebar_state="expanded",
+        initial_sidebar_state="collapsed",
     )
     ensure_pid_file()
     init_state()
     inject_css()
-    _sidebar()
+    _top_bar()
     _toast()
     _job_monitor()
     _render_page(st.session_state.get("page", "home"))

@@ -40,12 +40,12 @@ def test_every_page_renders_without_results(page):
 def test_sidebar_navigation_and_dialogs():
     at = _app()
 
-    at.button(key="nav_topics").click()
+    at.button(key="top_nav_Evidence").click()
     at.run()
-    assert at.session_state["page"] == "topics"
+    assert at.session_state["page"] == "overview"
     assert not at.exception
 
-    at.button(key="sidebar_exit").click()
+    at.button(key="top_exit").click()
     at.run()
     assert at.session_state["show_exit"] is True
     keys = [button.key for button in at.button]
@@ -55,7 +55,7 @@ def test_sidebar_navigation_and_dialogs():
     at.run()
     assert at.session_state["show_exit"] is False
 
-    at.button(key="sidebar_reset").click()
+    at.button(key="top_reset").click()
     at.run()
     assert at.session_state["show_reset"] is True
     at.button(key="reset_cancel").click()

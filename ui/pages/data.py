@@ -130,8 +130,8 @@ def _render_preview() -> None:
         [
             {"label": "Rows", "value": f"{len(df):,}", "accent": PRIMARY},
             {"label": "Columns", "value": f"{len(df.columns):,}", "accent": ACCENT},
-            {"label": "Duplicate rows", "value": f"{quality.get('duplicate_rows', 0):,}", "sub": "exact matches", "accent": "#F59E0B"},
-            {"label": "Missing cells", "value": f"{quality.get('missing_cells', 0):,}", "accent": "#EF4444"},
+            {"label": "Duplicate rows", "value": f"{quality.get('duplicate_rows', 0):,}", "sub": "exact matches", "accent": "#B3402F"},
+            {"label": "Missing cells", "value": f"{quality.get('missing_cells', 0):,}", "accent": "#B3402F"},
         ]
     )
     st.write("")
@@ -331,8 +331,8 @@ def _render_run_panel() -> None:
         [
             {"label": "Feedback rows", "value": f"{len(df):,}", "accent": PRIMARY},
             {"label": "Text column", "value": profile.text_col, "sub": "auto-detected", "accent": ACCENT},
-            {"label": "Policy", "value": "Loaded" if st.session_state.get("policy_text") else "None", "accent": "#0EA5A4"},
-            {"label": "Analysis cap", "value": f"{int(settings.get('max_rows', 5000)):,}", "sub": "rows", "accent": "#F59E0B"},
+            {"label": "Policy", "value": "Loaded" if st.session_state.get("policy_text") else "None", "accent": "#C46A2A"},
+            {"label": "Analysis cap", "value": f"{int(settings.get('max_rows', 5000)):,}", "sub": "rows", "accent": "#B3402F"},
         ]
     )
     st.write("")

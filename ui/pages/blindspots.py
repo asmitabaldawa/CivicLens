@@ -17,14 +17,14 @@ from ui.components import (
     section,
 )
 from utils.state import get_results
-from utils.theme import ACCENT, INK_SCALE, MUTED, PRIMARY, apply_plotly_theme
+from utils.theme import ACCENT, INK_SCALE, MUTED, PRIMARY, SENTIMENT_COLORS, apply_plotly_theme
 
 
 def _component_bar(label: str, value: float, color: str) -> str:
     value = max(0.0, min(1.0, float(value or 0)))
     return f"""<div style="margin-bottom:8px">
 <div style="display:flex;justify-content:space-between;font-size:9.5px;letter-spacing:0.06em;text-transform:uppercase;color:{MUTED};margin-bottom:3px"><span>{label}</span><span>{value:.2f}</span></div>
-<div style="background:#EDEDED;height:4px"><div style="width:{value*100:.0f}%;background:{color};height:4px"></div></div>
+<div style="background:#F2EDE6;height:4px"><div style="width:{value*100:.0f}%;background:{color};height:4px"></div></div>
 </div>"""
 
 
@@ -81,9 +81,9 @@ def render() -> None:
     metric_row(
         [
             {"label": "Themes scored", "value": f"{summary.get('n_topics_scored', len(topics)):,}", "accent": PRIMARY},
-            {"label": "Surfaced for review", "value": f"{summary.get('n_surfaced', 0):,}", "accent": "#F59E0B"},
-            {"label": "Top score", "value": f"{summary.get('top_score', 0):.3f}", "sub": str(summary.get("top_topic") or "—"), "accent": "#EF4444"},
-            {"label": "Distinct outliers", "value": f"{summary.get('n_outliers', 0):,}", "sub": "not assigned a theme", "accent": "#0EA5A4"},
+            {"label": "Surfaced for review", "value": f"{summary.get('n_surfaced', 0):,}", "accent": ACCENT},
+            {"label": "Top score", "value": f"{summary.get('top_score', 0):.3f}", "sub": str(summary.get("top_topic") or "—"), "accent": "#B3402F"},
+            {"label": "Distinct outliers", "value": f"{summary.get('n_outliers', 0):,}", "sub": "not assigned a theme", "accent": "#C46A2A"},
         ]
     )
     st.write("")
@@ -99,18 +99,17 @@ def render() -> None:
                 st.markdown(
                     f"""<div class="cl-card" style="margin-bottom:12px">
 <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
-<div><span style="font-size:9.5px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#9B9B9B">Rank {item.get('rank', '—')}</span>
+<div><span style="font-size:9.5px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:{MUTED}">Rank {item.get('rank', '—')}</span>
 <div style="font-size:1.02rem;font-weight:500;margin-top:4px">{item.get('label', 'Theme')}</div></div>
 <div style="font-size:1.3rem;font-weight:500;letter-spacing:-0.03em;color:{PRIMARY}">{float(item.get('score', 0)):.3f}</div>
 </div>
 <div style="color:{MUTED};font-size:0.76rem;margin-top:7px;line-height:1.5">{item.get('size', 0)} comments · {float(item.get('share_pct', 0)):.1f}% of dataset · negative {float(item.get('negative_share', 0)):.1f}% · constructive mean {float(item.get('constructive_mean', 0)):.2f}</div>
 <div style="margin-top:14px">
-{_component_bar('Rarity', item.get('rarity', 0), '#C9C9C9')}
-{_component_bar('Novelty', item.get('novelty', 0), '#ABABAB')}
-{_component_bar('Specificity / evidence', item.get('specificity', 0), '#6B6B6B')}
-{_component_bar('Potential impact proxy', item.get('impact', 0), ACCENT)}
+{_component_bar('Rarity', item.get('rarity', 0), '#C46A2A')}
+{_component_bar('Novelty', item.get('novelty', 0), '#8A6A4F')}
+{_component_bar('Specificity / evidence', item.get('specificity', 0), '#2E7D5B')}
 </div>
-<div style="margin-top:14px;padding-top:10px;border-top:1px solid #E5E5E5;color:#444444;font-size:0.78rem;line-height:1.55">
+<div style="margin-top:14px;padding-top:10px;border-top:1px solid #D8CFBE;color:#6B6259;font-size:0.78rem;line-height:1.55">
 <strong>Review question:</strong> {item.get('review_question', '')}
 </div>
 </div>""",
@@ -124,7 +123,7 @@ def render() -> None:
                         comment_block(
                             row.get("analysis_text", ""),
                             [f"sentiment {row.get('sentiment_label', 'n/a')}", f"constructiveness {float(row.get('constructiveness_score', 0)):.2f}"],
-                            accent="#4F46E5",
+                            accent="#C46A2A",
                             max_chars=330,
                         )
                 if item.get("clause_focus"):

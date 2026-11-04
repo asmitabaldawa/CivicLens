@@ -1,18 +1,4 @@
-"""Review integrity: rating-tanking spam signals, consensus, and constructive criticism.
-
-This page brings together three review aids that already exist in the pipeline:
-
-* **Bot-spam signals** — unusually similar, time-concentrated, negative comment clusters
-  surfaced by the similarity/coordination analysis. Similarity is a review aid, not proof
-  of automation or bad intent.
-* **General consensus** — the overall sentiment distribution and dominant polarity of the
-  feedback, so a product's rating can be read in context.
-* **Constructive criticism** — negative-but-constructive comments that contain reasons,
-  alternatives or concrete detail, separated from low-information noise.
-
-An optional language-model briefing (hosted Groq or a local Ollama model) can then explain
-the combined evidence. The deterministic offline briefing always works without a key.
-"""
+"""Review integrity: rating-tanking spam signals, consensus, and constructive criticism."""
 
 from __future__ import annotations
 
@@ -34,6 +20,7 @@ from ui.components import (
     metric_row,
     note,
     page_heading,
+    plot,
     section,
 )
 from utils.state import (
@@ -48,34 +35,10 @@ from utils.state import (
     ollama_model_source,
     report_provider,
 )
-from utils.theme import FAINT, MUTED, PRIMARY, SENTIMENT_COLORS
+from utils.theme import ACCENT, BORDER, INK, MUTED, PRIMARY, SENTIMENT_COLORS, apply_plotly_theme
 
 _PROVIDER_ERRORS = (GroqError, OllamaError)
 _PROVIDER_NAMES = {"groq": "Groq", "ollama": "Ollama"}
-
-# `utils.theme.apply_plotly_theme` applies ``template="plotly_white"``, whose
-# deep-copy instantiates plotly's polar layout. In environments where that
-# submodule is missing, every themed chart errors out. This page therefore
-# applies a minimal inline theme instead, so it renders regardless.
-def _theme(fig: go.Figure, *, height: int | None = None) -> go.Figure:
-    fig.update_layout(
-        paper_bgcolor="white",
-        plot_bgcolor="white",
-        font=dict(family='"Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif', color="#111111", size=11),
-        margin=dict(l=8, r=8, t=36, b=8),
-        hoverlabel=dict(bgcolor="white", bordercolor="#E5E5E5", font=dict(color="#111111", size=11)),
-    )
-    if height is not None:
-        fig.update_layout(height=height)
-    fig.update_xaxes(
-        showgrid=False, zeroline=False, linecolor="#E5E5E5",
-        tickfont=dict(color="#6B6B6B", size=10), title_font=dict(color="#6B6B6B", size=10),
-    )
-    fig.update_yaxes(
-        showgrid=True, gridcolor="#EFEFEF", zeroline=False, linecolor="#E5E5E5",
-        tickfont=dict(color="#6B6B6B", size=10), title_font=dict(color="#6B6B6B", size=10),
-    )
-    return fig
 
 
 def _provider_name(provider: str | None = None) -> str:
@@ -508,7 +471,7 @@ def render() -> None:
                 "label": "Negative share",
                 "value": f"{percentages.get('negative', 0):.1f}%",
                 "sub": f"{counts.get('negative', 0)} of {counts.get('positive', 0) + counts.get('neutral', 0) + counts.get('negative', 0)} comments",
-                "accent": SENTIMENT_COLORS["negative"],
+                "accent": "#B3402F",
             },
             {
                 "label": "Constructive",
@@ -534,33 +497,26 @@ def render() -> None:
         left, right = st.columns([1, 1.4])
         with left:
             section("Overall polarity")
-            _sentiment_bar = go.Figure(
+            counts = sentiment.get("counts") or {}
+            percentages = sentiment.get("percentages") or {}
+            values = [float(percentages.get(label, 0)) for label in ("positive", "neutral", "negative")]
+            labels = ["Positive", "Neutral", "Negative"]
+            fig = go.Figure(
                 go.Bar(
-                    x=[
-                        float(percentages.get(label, 0))
-                        for label in ("positive", "neutral", "negative")
-                    ],
-                    y=["Positive", "Neutral", "Negative"],
+                    x=values,
+                    y=labels,
                     orientation="h",
-                    marker=dict(
-                        color=[
-                            SENTIMENT_COLORS[label]
-                            for label in ("positive", "neutral", "negative")
-                        ]
-                    ),
-                    text=[
-                        f"{float(percentages.get(label, 0)):.1f}%"
-                        for label in ("positive", "neutral", "negative")
-                    ],
+                    marker=dict(color=[SENTIMENT_COLORS[l] for l in ("positive", "neutral", "negative")]),
+                    text=[f"{v:.1f}%" for v in values],
                     textposition="outside",
                     textfont=dict(size=10, color=MUTED),
                     hovertemplate="%{y}: %{x:.1f}%<extra></extra>",
                 )
             )
-            _sentiment_bar.update_layout(xaxis_title="Share of comments (%)", yaxis_title="")
-            _theme(_sentiment_bar, height=300)
+            fig.update_layout(xaxis_title="Share of comments (%)", yaxis_title="")
+            apply_plotly_theme(fig, height=300)
             st.plotly_chart(
-                _sentiment_bar,
+                fig,
                 width="stretch",
                 config={"displayModeBar": False, "responsive": True},
                 key="integrity_sentiment_bar",
@@ -669,7 +625,7 @@ def render() -> None:
                                 z=matrix.values,
                                 x=labels,
                                 y=labels,
-                                colorscale=[[0, "#F7F7F7"], [0.5, "#C9C9C9"], [1, "#111111"]],
+                                colorscale=[[0, "#1A1A1A"], [0.5, "#4B5563"], [1, "#F2F2F2"]],
                                 zmin=0,
                                 zmax=1,
                                 xgap=2,
@@ -678,7 +634,7 @@ def render() -> None:
                                 colorbar=dict(title="Similarity", thickness=8),
                             )
                         )
-                        _theme(fig, height=340)
+                        apply_plotly_theme(fig, height=340)
                         st.plotly_chart(fig, width="stretch", config={"displayModeBar": False, "responsive": True}, key="integrity_spam_heatmap")
                     for index in indices[:5]:
                         if 0 <= index < len(df):
@@ -706,7 +662,7 @@ def render() -> None:
                 go.Histogram(
                     x=[v for v in values if v < 0.42],
                     name="Low-information",
-                    marker=dict(color="#D9D9D9", line=dict(color="white", width=1)),
+                    marker=dict(color="#D8CFBE", line=dict(color="white", width=1)),
                     nbinsx=24,
                 )
             )
@@ -714,13 +670,13 @@ def render() -> None:
                 go.Histogram(
                     x=[v for v in values if v >= 0.42],
                     name="Constructive",
-                    marker=dict(color="#111111", line=dict(color="white", width=1)),
+                    marker=dict(color=INK, line=dict(color="white", width=1)),
                     nbinsx=24,
                 )
             )
-            hist_fig.add_vline(x=0.42, line_width=1, line_dash="dot", line_color="#B3402F")
+            hist_fig.add_vline(x=0.42, line_width=1, line_dash="dot", line_color=ACCENT)
             hist_fig.update_layout(barmode="overlay", xaxis_title="Constructiveness score", yaxis_title="Comments")
-            _theme(hist_fig, height=320)
+            apply_plotly_theme(hist_fig, height=320)
             st.plotly_chart(hist_fig, width="stretch", config={"displayModeBar": False, "responsive": True}, key="integrity_construct_hist")
         with right:
             section("Feedback types")
@@ -732,7 +688,7 @@ def render() -> None:
                     y=[key for key, _ in ordered],
                     orientation="h",
                     marker=dict(
-                        color=[PRIMARY if str(key).startswith("Constructive") else "#C9C9C9" for key, _ in ordered]
+                        color=[PRIMARY if str(key).startswith("Constructive") else "#D8CFBE" for key, _ in ordered]
                     ),
                     text=[value for _, value in ordered],
                     textposition="outside",
@@ -741,7 +697,7 @@ def render() -> None:
                 )
             )
             fig.update_layout(xaxis_title="Comments", yaxis_title="")
-            _theme(fig, height=320)
+            apply_plotly_theme(fig, height=320)
             st.plotly_chart(fig, width="stretch", config={"displayModeBar": False, "responsive": True}, key="integrity_construct_types")
 
         section("Negative but constructive — worth reading")

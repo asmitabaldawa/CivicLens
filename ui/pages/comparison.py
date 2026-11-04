@@ -24,7 +24,7 @@ from ui.components import (
     section,
 )
 from utils.state import get_results
-from utils.theme import INK_SCALE, MUTED, PRIMARY, apply_plotly_theme
+from utils.theme import INK_SCALE, MUTED, PRIMARY, STANCE_COLORS, apply_plotly_theme
 
 
 def _confusion(matrix, labels: list[str], title: str) -> go.Figure:
@@ -48,7 +48,7 @@ def _confusion(matrix, labels: list[str], title: str) -> go.Figure:
 def _metric_chart(table: pd.DataFrame) -> go.Figure:
     metrics = ["Accuracy", "Precision (macro)", "Recall (macro)", "F1 (macro)"]
     fig = go.Figure()
-    colors = {"TFIDF": "#B8B8B8", "BM25": PRIMARY}
+    colors = {"TFIDF": MUTED, "BM25": PRIMARY}
     for _, row in table.iterrows():
         representation = row["Representation"]
         fig.add_trace(
@@ -77,9 +77,9 @@ def _render_classification(bench: dict) -> None:
     metric_row(
         [
             {"label": "Winner on macro F1", "value": str(winner), "sub": f"gap {gap:+.3f} (BM25 − TF-IDF)", "accent": PRIMARY},
-            {"label": "Rows used", "value": f"{bench.get('n_total', 0):,}", "sub": f"{bench.get('n_train', 0)} train / {bench.get('n_test', 0)} test", "accent": "#0EA5A4"},
-            {"label": "Label source", "value": str(bench.get("label_source", "")), "sub": "targets for the comparison", "accent": "#F59E0B"},
-            {"label": "Random seed", "value": "42", "sub": "same split for both", "accent": "#64748B"},
+            {"label": "Rows used", "value": f"{bench.get('n_total', 0):,}", "sub": f"{bench.get('n_train', 0)} train / {bench.get('n_test', 0)} test", "accent": "#C46A2A"},
+            {"label": "Label source", "value": str(bench.get("label_source", "")), "sub": "targets for the comparison", "accent": "#B3402F"},
+            {"label": "Random seed", "value": "42", "sub": "same split for both", "accent": MUTED},
         ]
     )
     st.write("")
@@ -141,9 +141,9 @@ def _render_retrieval(bench: dict) -> None:
     metric_row(
         [
             {"label": "Queries", "value": f"{bench.get('n_queries', 0):,}", "accent": PRIMARY},
-            {"label": "Documents", "value": f"{bench.get('n_documents', 0):,}", "accent": "#0EA5A4"},
-            {"label": "Query dropout", "value": f"{bench.get('dropout_pct', 0):.0f}%", "sub": "tokens removed", "accent": "#F59E0B"},
-            {"label": "Metric", "value": "MRR + recall@k", "accent": "#64748B"},
+            {"label": "Documents", "value": f"{bench.get('n_documents', 0):,}", "accent": "#C46A2A"},
+            {"label": "Query dropout", "value": f"{bench.get('dropout_pct', 0):.0f}%", "sub": "tokens removed", "accent": "#B3402F"},
+            {"label": "Metric", "value": "MRR + recall@k", "accent": MUTED},
         ]
     )
     st.write("")
@@ -160,7 +160,7 @@ def _render_retrieval(bench: dict) -> None:
                 name=str(retriever),
                 x=subset["Metric"],
                 y=subset["Score"],
-                marker=dict(color=PRIMARY if "BM25" in str(retriever) else "#B8B8B8"),
+                marker=dict(color=PRIMARY if "BM25" in str(retriever) else MUTED),
                 textfont=dict(size=10, color=MUTED),
                 text=[f"{value:.2f}" for value in subset["Score"]],
                 textposition="outside",

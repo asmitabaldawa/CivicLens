@@ -18,7 +18,7 @@ from ui.components import (
     topic_sentiment_chart,
 )
 from utils.state import get_results
-from utils.theme import PRIMARY, SENTIMENT_COLORS
+from utils.theme import MUTED, PRIMARY, SENTIMENT_COLORS
 
 
 def _render_themes(df: pd.DataFrame, topics, summary: dict) -> None:
@@ -101,19 +101,19 @@ def _render_temporal(temporal, summary: dict) -> None:
                 "label": "Peak negative period",
                 "value": str(meta.get("peak_negative_period") or "—"),
                 "sub": f"{meta.get('peak_negative_share', 0):.1f}% negative",
-                "accent": SENTIMENT_COLORS["negative"],
+                "accent": "#B3402F",
             },
             {
                 "label": "Peak volume",
                 "value": f"{meta.get('peak_volume', 0):,}",
                 "sub": str(meta.get("peak_volume_period") or "—"),
-                "accent": "#0EA5A4",
+                "accent": "#C46A2A",
             },
             {
                 "label": "Change points",
                 "value": str(meta.get("n_change_points", 0)),
                 "sub": str(meta.get("frequency", "—")).replace("_", " "),
-                "accent": "#F59E0B",
+                "accent": MUTED,
             },
         ]
     )
@@ -141,14 +141,14 @@ def _render_historical(historical) -> None:
     metric_row(
         [
             {"label": "Historical comments", "value": f"{meta.get('historical_comments', 0):,}", "accent": PRIMARY},
-            {"label": "Recurring concerns", "value": f"{meta.get('n_recurring', 0):,}", "accent": "#F59E0B"},
+            {"label": "Recurring concerns", "value": f"{meta.get('n_recurring', 0):,}", "accent": "#B3402F"},
             {
                 "label": "Current comments matched",
                 "value": f"{meta.get('matched', 0):,}",
                 "sub": f"{meta.get('matched_pct', 0):.1f}% of current",
-                "accent": "#0EA5A4",
+                "accent": "#C46A2A",
             },
-            {"label": "Similarity threshold", "value": f"{meta.get('threshold', 0):.2f}", "accent": "#64748B"},
+            {"label": "Similarity threshold", "value": f"{meta.get('threshold', 0):.2f}", "accent": MUTED},
         ]
     )
     st.write("")
@@ -193,14 +193,14 @@ def render() -> None:
     metric_row(
         [
             {"label": "Discovered themes", "value": f"{topics_summary.get('n_topics', 0):,}", "sub": str(topics_summary.get("method", "")), "accent": PRIMARY},
-            {"label": "Largest theme", "value": f"{(topics.topic_info[0]['share'] if topics and topics.topic_info else 0):.1f}%", "sub": (topics.topic_info[0].get("label", "—") if topics and topics.topic_info else "—"), "accent": "#0EA5A4"},
+            {"label": "Largest theme", "value": f"{(topics.topic_info[0]['share'] if topics and topics.topic_info else 0):.1f}%", "sub": (topics.topic_info[0].get("label", "—") if topics and topics.topic_info else "—"), "accent": "#C46A2A"},
             {
                 "label": "Negative peak",
                 "value": str((summary.get("temporal") or {}).get("peak_negative_period") or "—"),
                 "sub": f"{(summary.get('temporal') or {}).get('peak_negative_share', 0):.1f}%",
-                "accent": SENTIMENT_COLORS["negative"],
+                "accent": "#B3402F",
             },
-            {"label": "Historical data", "value": "Yes" if historical is not None else "No", "accent": "#F59E0B"},
+            {"label": "Historical data", "value": "Yes" if historical is not None else "No", "accent": "#B3402F"},
         ]
     )
     st.write("")

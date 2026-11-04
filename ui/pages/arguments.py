@@ -63,9 +63,9 @@ def render() -> None:
     metric_row(
         [
             {"label": "Claims extracted", "value": f"{summary.get('n_claims', 0):,}", "accent": PRIMARY},
-            {"label": "Claim clusters", "value": f"{summary.get('n_clusters', 0):,}", "accent": "#0EA5A4"},
-            {"label": "Claims with reasons", "value": f"{summary.get('n_with_reasons', 0):,}", "accent": "#F59E0B"},
-            {"label": "Support vs oppose", "value": f"{summary.get('support', 0)} / {summary.get('oppose', 0)}", "sub": "claim-level stance", "accent": "#64748B"},
+            {"label": "Claim clusters", "value": f"{summary.get('n_clusters', 0):,}", "accent": "#C46A2A"},
+            {"label": "Claims with reasons", "value": f"{summary.get('n_with_reasons', 0):,}", "accent": "#B3402F"},
+            {"label": "Support vs oppose", "value": f"{summary.get('support', 0)} / {summary.get('oppose', 0)}", "sub": "claim-level stance", "accent": MUTED},
         ]
     )
     st.write("")

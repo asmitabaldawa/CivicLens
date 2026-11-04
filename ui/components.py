@@ -263,7 +263,7 @@ def temporal_chart(series: pd.DataFrame, *, height: int = 380) -> go.Figure:
             x=frame["period_label"],
             y=frame["comments"],
             name="Comments",
-            marker=dict(color="#E2E2E2"),
+            marker=dict(color="#D8CFBE"),
             hovertemplate="%{x}<br>%{y} comments<extra></extra>",
         ),
         secondary_y=False,
@@ -293,7 +293,7 @@ def constructiveness_histogram(scores: Sequence[float], threshold: float = 0.42,
         go.Histogram(
             x=values[values < threshold],
             name="Low-information",
-            marker=dict(color="#D9D9D9", line=dict(color="white", width=1)),
+            marker=dict(color="#D8CFBE", line=dict(color="white", width=1)),
             nbinsx=24,
         )
     )
@@ -316,7 +316,7 @@ def similarity_histogram(values: Sequence[float], threshold: float, *, height: i
         go.Histogram(
             x=data,
             nbinsx=36,
-            marker=dict(color="#D9D9D9", line=dict(color="white", width=1)),
+            marker=dict(color="#D8CFBE", line=dict(color="white", width=1)),
             hovertemplate="Similarity %{x:.2f}<br>%{y} comments<extra></extra>",
         )
     )
@@ -399,7 +399,7 @@ def argument_sankey(graph: dict, *, max_claims: int = 10, height: int = 480) -> 
         sources.append(node_index[edge["source"]])
         targets.append(node_index[edge["target"]])
         values.append(max(0.5, float(edge.get("weight", 1.0))))
-        link_colors.append("rgba(17,17,17,0.12)" if edge.get("target", "").startswith("stance:") else "rgba(138,106,79,0.14)")
+        link_colors.append("rgba(165,82,40,0.14)" if edge.get("target", "").startswith("stance:") else "rgba(138,106,79,0.14)")
 
     if not sources:
         return go.Figure()

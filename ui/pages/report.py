@@ -17,6 +17,7 @@ from llm import (
     make_client,
 )
 from ui.components import (
+    download_frame,
     empty_state,
     metric_row,
     note,
@@ -28,6 +29,7 @@ from utils.state import (
     groq_api_key,
     groq_key_source,
     has_results,
+    navigate,
     ollama_base_url,
     ollama_base_url_source,
     ollama_model,

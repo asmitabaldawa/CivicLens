@@ -20,7 +20,7 @@ from utils.state import (
     ollama_model_source,
     report_provider,
 )
-from utils.theme import ACCENT, PRIMARY
+from utils.theme import ACCENT, MUTED, PRIMARY
 
 _SENTIMENT_BACKENDS = {
     "lexicon": "Lexicon baseline (offline, no labels)",
@@ -57,6 +57,8 @@ _OPTIONAL_PACKAGES = [
     ("fitz", "PyMuPDF (PDF fallback)"),
 ]
 
+_REPORT_PROVIDER_ERRORS = (GroqError, OllamaError)
+
 
 def _installed(module: str) -> bool:
     try:
@@ -92,15 +94,6 @@ def _consume_widget_reset() -> None:
     for key in list(st.session_state.keys()):
         if str(key).startswith("as_"):
             st.session_state.pop(key, None)
-
-
-def _profile_context() -> tuple[bool, bool, bool]:
-    """Return (has dataset, has sentiment labels, has clause source)."""
-    profile = st.session_state.get("profile")
-    has_dataset = profile is not None
-    has_labels = bool(getattr(profile, "sentiment_label_col", None))
-    has_clause = bool(getattr(profile, "clause_col", None)) or bool(st.session_state.get("policy_text"))
-    return has_dataset, has_labels, has_clause
 
 
 def _render_analysis_form(settings: dict) -> None:
@@ -300,7 +293,13 @@ def _render_model_form(settings: dict) -> None:
         note("Clause mapping is enabled but no policy document or clause column is loaded.", "warn")
 
 
-_REPORT_PROVIDER_ERRORS = (GroqError, OllamaError)
+def _profile_context() -> tuple[bool, bool, bool]:
+    """Return (has dataset, has sentiment labels, has clause source)."""
+    profile = st.session_state.get("profile")
+    has_dataset = profile is not None
+    has_labels = bool(getattr(profile, "sentiment_label_col", None))
+    has_clause = bool(getattr(profile, "clause_col", None)) or bool(st.session_state.get("policy_text"))
+    return has_dataset, has_labels, has_clause
 
 
 def _reporting_client(provider: str):
@@ -556,13 +555,13 @@ def _render_application() -> None:
                 "label": "Reporting",
                 "value": reporting_value,
                 "sub": reporting_sub,
-                "accent": "#10B981" if key else "#F59E0B",
+                "accent": ACCENT,
             },
             {
                 "label": "Policy",
                 "value": "Loaded" if st.session_state.get("policy_text") else "None",
                 "sub": st.session_state.get("policy_name") or "clause mapping optional",
-                "accent": "#8B5CF6",
+                "accent": MUTED,
             },
         ]
     )
@@ -668,7 +667,7 @@ def render() -> None:
                 "label": "Row cap",
                 "value": f"{int(settings.get('max_rows', 5000)):,}",
                 "sub": "reproducible sampling above this",
-                "accent": "#F59E0B",
+                "accent": MUTED,
             },
             {
                 "label": "Reporting",

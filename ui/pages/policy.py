@@ -18,7 +18,7 @@ from ui.components import (
     section,
 )
 from utils.state import get_results
-from utils.theme import MUTED, PRIMARY, STANCE_COLORS, apply_plotly_theme
+from utils.theme import MUTED, PRIMARY, SENTIMENT_COLORS, STANCE_COLORS, apply_plotly_theme
 
 
 def _stance_chart(clause: dict) -> go.Figure:
@@ -45,7 +45,7 @@ def _render_clause(df: pd.DataFrame, clause: dict) -> None:
     st.markdown(
         f"""<div class="cl-card" style="margin-bottom:14px">
 <div class="cl-metric-label">Clause text</div>
-<div style="margin-top:8px;line-height:1.7;color:#2B2B2B;font-size:0.88rem">{clause.get('text', '')}</div>
+<div style="margin-top:8px;line-height:1.7;color:{PRIMARY};font-size:0.88rem">{clause.get('text', '')}</div>
 </div>""",
         unsafe_allow_html=True,
     )
@@ -65,7 +65,7 @@ def _render_clause(df: pd.DataFrame, clause: dict) -> None:
             st.markdown(
                 f"""<div style="display:flex;align-items:center;gap:9px;margin-bottom:8px">
 <span style="width:70px;font-size:0.74rem;font-weight:500;color:{MUTED}">{label.title()}</span>
-<div style="flex:1;background:#EDEDED;height:5px"><div style="width:{value:.1f}%;background:{STANCE_COLORS.get(label.title(), MUTED)};height:5px"></div></div>
+<div style="flex:1;background:#F2EDE6;height:5px"><div style="width:{value:.1f}%;background:{STANCE_COLORS.get(label.title(), MUTED)};height:5px"></div></div>
 <span style="width:62px;text-align:right;font-size:0.74rem;color:{MUTED}">{value:.1f}%</span>
 </div>""",
                 unsafe_allow_html=True,
@@ -127,10 +127,10 @@ def render() -> None:
                 "label": "Comments mapped",
                 "value": f"{summary.get('n_mapped', 0):,}",
                 "sub": f"{summary.get('pct_mapped', 0):.1f}% of analysed",
-                "accent": "#0EA5A4",
+                "accent": "#C46A2A",
             },
-            {"label": "Most discussed", "value": str(summary.get("top_clause") or "—"), "sub": str(summary.get("top_clause_title") or "")[:44], "accent": "#F59E0B"},
-            {"label": "Most opposed", "value": str(summary.get("most_opposed_clause") or "—"), "sub": str(summary.get("method", "")), "accent": "#EF4444"},
+            {"label": "Most discussed", "value": str(summary.get("top_clause") or "—"), "sub": str(summary.get("top_clause_title") or "")[:44], "accent": "#B3402F"},
+            {"label": "Most opposed", "value": str(summary.get("most_opposed_clause") or "—"), "sub": str(summary.get("method", "")), "accent": MUTED},
         ]
     )
     st.write("")
