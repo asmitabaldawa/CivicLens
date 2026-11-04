@@ -198,45 +198,76 @@ def truncate(text: object, max_chars: int = 240) -> str:
     return cleaned[: max_chars - 1].rstrip() + "…"
 
 
-# ---------------------------------------------------------------------------
-# Timestamp normalisation
-# ---------------------------------------------------------------------------
+# --------------------------------------------------------------------------- duplicates
+def drop_duplicate_records(
+    frame: pd.DataFrame,
+    subset: list[str] | None = None,
+    keep: str = "first",
+) -> tuple[pd.DataFrame, int]:
+    """Remove duplicate records, returning the cleaned frame and the count dropped.
 
-_TIMESTAMP_OUTPUT_FORMAT = "%Y-%m-%d"
+    When ``subset`` is None, full-row duplicates are removed. Otherwise only the
+    listed columns are considered (useful for detecting the same comment submitted
+    under different author IDs or timestamps).
+    """
+    before = len(frame)
+    cleaned = frame.drop_duplicates(subset=subset, keep=keep)
+    return cleaned, before - len(cleaned)
 
 
-def parse_timestamp(value: object) -> pd.Timestamp | None:
-    """Parse a single value into a pandas Timestamp, or ``None`` if unparseable."""
+# --------------------------------------------------------------------------- timestamps
+def normalize_timestamp(value: object) -> str | None:
+    """Parse a timestamp into ISO-8601 (YYYY-MM-DD) or return None when unparseable."""
     if value is None:
         return None
-    try:
-        if value != value:  # NaN / NaT
-            return None
-    except Exception:
-        pass
-    try:
-        parsed = pd.to_datetime(str(value).strip(), errors="coerce")
-    except Exception:
-        return None
-    if pd.isna(parsed):
-        return None
-    return parsed
-
-
-def normalize_timestamp(value: object, output_format: str = _TIMESTAMP_OUTPUT_FORMAT) -> str | None:
-    """Normalise a single timestamp to a stable string (default ISO date)."""
-    parsed = parse_timestamp(value)
-    if parsed is None:
+    text = str(value).strip()
+    if not text:
         return None
     try:
-        return parsed.strftime(output_format)
-    except (ValueError, TypeError):
+        parsed = pd.to_datetime(text, errors="coerce")
+    except (TypeError, ValueError):
         return None
+    if parsed is None or pd.isna(parsed):
+        return None
+    return str(parsed.date())
 
 
-def normalize_timestamps(series: Iterable[object], output_format: str = _TIMESTAMP_OUTPUT_FORMAT) -> list[str | None]:
-    """Normalise an iterable of timestamps to stable strings.
+# ``parse_timestamp`` is an alias kept for backwards compatibility with callers
+# that expect the verb-based name.
+parse_timestamp = normalize_timestamp
 
-    Unparseable values become ``None`` so callers can drop or flag them.
+
+def normalize_timestamps(
+    values: object,
+    column: str | None = None,
+) -> object:
+    """Normalize dates to ISO-8601 (YYYY-MM-DD).
+
+    Accepts either:
+
+    * a list of timestamp strings -> returns a list with ``None`` for bad values;
+    * a ``(frame, column)`` pair -> normalizes that column in place and returns
+      ``(frame, count_fixed)``.
+
+    Unparseable values become ``None`` (list mode) or are left unchanged
+    (DataFrame mode) so downstream code can still surface them.
     """
-    return [normalize_timestamp(value, output_format=output_format) for value in series]
+    # List mode.
+    if column is None and not isinstance(values, pd.DataFrame):
+        return [normalize_timestamp(value) for value in values]
+
+    # DataFrame mode: ``values`` is the frame, ``column`` is the column name.
+    frame = values
+    if column is None or column not in frame.columns:
+        return frame, 0
+
+    def _fix(value: object) -> object:
+        normalized = normalize_timestamp(value)
+        return normalized if normalized is not None else value
+
+    frame = frame.copy()
+    before_null = frame[column].isna().sum()
+    frame[column] = frame[column].map(_fix)
+    after_null = frame[column].isna().sum()
+    fixed = int(max(0, before_null - after_null))
+    return frame, fixed

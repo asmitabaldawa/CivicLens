@@ -41,31 +41,6 @@ from .preprocess import clean_text, tokenize
 SENTIMENT_LABELS = ("negative", "neutral", "positive")
 _DEFAULT_TRANSFORMER = "cardiffnlp/twitter-roberta-base-sentiment-latest"
 
-# Module-level cache for expensive transformer pipelines so a model is loaded
-# once per process and reused across analysers and reruns.
-_TRANSFORMER_PIPELINE_CACHE: dict[tuple[str, str], object] = {}
-
-
-def _get_cached_pipeline(task: str, model_name: str):
-    """Load and cache a Hugging Face pipeline keyed by (task, model)."""
-    import importlib.util
-
-    if importlib.util.find_spec("transformers") is None or importlib.util.find_spec("torch") is None:
-        raise RuntimeError("transformers and torch are required for cached pipeline loading.")
-    from transformers import pipeline  # type: ignore
-
-    key = (task, model_name)
-    if key not in _TRANSFORMER_PIPELINE_CACHE:
-        _TRANSFORMER_PIPELINE_CACHE[key] = pipeline(
-            task,
-            model=model_name,
-            tokenizer=model_name,
-            truncation=True,
-            max_length=512,
-            device=-1,
-        )
-    return _TRANSFORMER_PIPELINE_CACHE[key]
-
 # Multi-word cues that a bag-of-words lexicon misses ("too low", "not clear").
 _NEGATIVE_PHRASES: tuple[tuple[str, float], ...] = (
     ("too low", 1.4),
@@ -409,7 +384,17 @@ class TransformerSentimentAnalyzer(BaseSentimentAnalyzer):
         if self._pipeline is not None:
             return self._pipeline
         try:
-            self._pipeline = _get_cached_pipeline("text-classification", self.model_name)
+            from transformers import pipeline  # type: ignore
+
+            self._pipeline = pipeline(
+                "text-classification",
+                model=self.model_name,
+                tokenizer=self.model_name,
+                top_k=None,
+                truncation=True,
+                max_length=512,
+                device=-1,
+            )
         except Exception as exc:
             raise RuntimeError(
                 f"Could not load transformer model '{self.model_name}'. "

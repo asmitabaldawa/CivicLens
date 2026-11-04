@@ -17,6 +17,8 @@ import streamlit as st
 
 from ui.components import esc, monitor_analysis_job, section
 from utils.app_control import ensure_pid_file, request_shutdown, reset_session
+from utils.config import get_config
+from utils.logging import setup_logging
 from utils.state import (
     PAGE_TITLES,
     PAGES,
@@ -226,6 +228,8 @@ def _dialogs() -> None:
 
 
 def main() -> None:
+    setup_logging()
+    cfg = get_config()
     st.set_page_config(
         page_title="CivicLens · Feedback Intelligence",
         page_icon="🏛️",

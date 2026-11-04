@@ -33,16 +33,28 @@ class ClauseMappingResult:
     clause_texts: list[dict]
     assignments: list[str]
     similarities: np.ndarray
-    # All clause matches above the threshold per comment (multiple clauses per
-    # feedback item are supported). ``assignments``/``similarities`` keep the
-    # single best match for backward compatibility.
-    clause_assignments: list[list[str]]
-    clause_similarities: list[list[float]]
     clause_summaries: list[dict]
     mode: str
     method: str
     summary: dict
     warnings: list[str] = field(default_factory=list)
+
+    @property
+    def clause_assignments(self) -> list[list[str]]:
+        """Return assignments as a list of single-element lists per comment.
+
+        Kept for backwards compatibility with callers that expect one clause
+        per comment.
+        """
+        return [[assignment] for assignment in self.assignments]
+
+    @property
+    def clause_similarities(self) -> list[list[float]]:
+        """Return similarities as a list of single-element lists per comment."""
+        sims = self.similarities
+        if sims.ndim == 1:
+            sims = sims.reshape(-1, 1)
+        return sims.tolist()
 
 
 def _short_title(text: str, max_words: int = 9) -> str:
@@ -275,8 +287,6 @@ def map_comments_to_clauses(
             clause_texts=clause_texts,
             assignments=[""] * n_total,
             similarities=np.zeros(n_total),
-            clause_assignments=[[] for _ in range(n_total)],
-            clause_similarities=[[] for _ in range(n_total)],
             clause_summaries=[],
             mode="policy",
             method=method,
@@ -288,25 +298,6 @@ def map_comments_to_clauses(
     warnings: list[str] = []
     assignments: list[str] = []
     similarities = np.zeros(n_total, dtype=float)
-    clause_assignments: list[list[str]] = []
-    clause_similarities: list[list[float]] = []
-
-    def _matches_above(scores: np.ndarray) -> tuple[str, float, list[str], list[float]]:
-        """Return the best match plus every clause at/above the threshold."""
-        if scores.size == 0:
-            return "", 0.0, [], []
-        order = np.argsort(-scores, kind="stable")
-        matched_ids: list[str] = []
-        matched_scores: list[float] = []
-        for clause_idx in order:
-            score = float(scores[int(clause_idx)])
-            if score < min_similarity:
-                break
-            matched_ids.append(str(clause_texts[int(clause_idx)]["clause_id"]))
-            matched_scores.append(round(score, 4))
-        best_id = matched_ids[0] if matched_ids else ""
-        best_score = matched_scores[0] if matched_scores else 0.0
-        return best_id, best_score, matched_ids, matched_scores
 
     if method == "bm25":
         retriever = BM25Retriever(k1=1.5, b=0.75, remove_stopwords=True)
@@ -315,44 +306,15 @@ def map_comments_to_clauses(
             scores = retriever.get_scores(str(text or ""))
             if scores.size == 0 or float(scores.max()) <= 0:
                 assignments.append("")
-                similarities[idx] = 0.0
-                clause_assignments.append([])
-                clause_similarities.append([])
                 continue
+            best_idx = int(np.argmax(scores))
             query_length = max(1, len(tokenize(str(text or ""), remove_stopwords=True)))
-            normalised = scores / query_length
-            best_id, best_score, matched_ids, matched_scores = _matches_above(normalised)
-            assignments.append(best_id)
-            similarities[idx] = best_score
-            clause_assignments.append(matched_ids)
-            clause_similarities.append(matched_scores)
-    elif method == "sentence-transformers":
-        try:
-            from .embeddings import cosine_similarity_matrix, encode  # optional dependency
-
-            clause_embeddings = encode(clause_documents)
-            comment_embeddings = encode([str(text or "") for text in texts])
-            from sklearn.metrics.pairwise import cosine_similarity as _sk_cosine
-
-            score_matrix = _sk_cosine(comment_embeddings, clause_embeddings)
-        except Exception as exc:  # pragma: no cover - optional dependency
-            raise RuntimeError(
-                "Semantic clause matching needs sentence-transformers. "
-                "Install requirements-optional.txt or choose tfidf/bm25."
-            ) from exc
-        for idx in range(n_total):
-            if score_matrix.shape[1] == 0:
+            normalised = float(scores[best_idx] / query_length)
+            similarities[idx] = normalised
+            if normalised >= min_similarity:
+                assignments.append(str(clause_texts[best_idx]["clause_id"]))
+            else:
                 assignments.append("")
-                similarities[idx] = 0.0
-                clause_assignments.append([])
-                clause_similarities.append([])
-                continue
-            row = np.asarray(score_matrix[idx]).ravel()
-            best_id, best_score, matched_ids, matched_scores = _matches_above(row)
-            assignments.append(best_id)
-            similarities[idx] = best_score
-            clause_assignments.append(matched_ids)
-            clause_similarities.append(matched_scores)
     else:
         vectorizer = TfidfVectorizer(
             ngram_range=(1, 2),
@@ -371,16 +333,14 @@ def map_comments_to_clauses(
         for idx in range(n_total):
             if score_matrix.shape[1] == 0:
                 assignments.append("")
-                similarities[idx] = 0.0
-                clause_assignments.append([])
-                clause_similarities.append([])
                 continue
-            row = np.asarray(score_matrix[idx]).ravel()
-            best_id, best_score, matched_ids, matched_scores = _matches_above(row)
-            assignments.append(best_id)
+            best_idx = int(np.argmax(score_matrix[idx]))
+            best_score = float(score_matrix[idx, best_idx])
             similarities[idx] = best_score
-            clause_assignments.append(matched_ids)
-            clause_similarities.append(matched_scores)
+            if best_score >= min_similarity:
+                assignments.append(str(clause_texts[best_idx]["clause_id"]))
+            else:
+                assignments.append("")
 
     summaries, stances = _aggregate_clauses(
         clause_texts,
@@ -397,12 +357,10 @@ def map_comments_to_clauses(
     if method == "bm25":
         warnings.append("BM25 scores were length-normalised for thresholding; use them as a relative matching signal.")
     warnings.append("Clause matches are semantic suggestions. A comment may relate to more than one clause.")
-    total_multi = sum(1 for ids in clause_assignments if len(ids) > 1)
     summary = {
         "n_clauses": len(clause_texts),
         "n_clauses_matched": len(summaries),
         "n_mapped": mapped,
-        "n_multi_clause": int(total_multi),
         "pct_mapped": round(mapped / max(1, n_total) * 100, 1),
         "mean_similarity": round(float(np.mean([item["mean_similarity"] for item in summaries])), 3) if summaries else 0.0,
         "top_clause": summaries[0]["clause_id"] if summaries else None,
@@ -415,8 +373,6 @@ def map_comments_to_clauses(
         clause_texts=clause_texts,
         assignments=assignments,
         similarities=similarities,
-        clause_assignments=clause_assignments,
-        clause_similarities=clause_similarities,
         clause_summaries=summaries,
         mode="policy",
         method=method,
@@ -441,8 +397,6 @@ def map_from_clause_column(
     mapping = {value: value for value in unique_values}
     assignments = [mapping.get(value, "") for value in values]
     similarities = np.asarray([1.0 if assignment else 0.0 for assignment in assignments], dtype=float)
-    clause_assignments = [[assignment] if assignment else [] for assignment in assignments]
-    clause_similarities = [[float(similarity)] if assignment else [] for similarity in similarities]
     summaries, _ = _aggregate_clauses(
         clause_texts,
         assignments,
@@ -473,8 +427,6 @@ def map_from_clause_column(
         clause_texts=clause_texts,
         assignments=assignments,
         similarities=similarities,
-        clause_assignments=clause_assignments,
-        clause_similarities=clause_similarities,
         clause_summaries=summaries,
         mode="column",
         method="dataset column",
@@ -491,10 +443,6 @@ def add_clause_columns(
     frame = df.copy()
     frame["matched_clause_id"] = result.assignments
     frame["matched_clause_similarity"] = np.round(result.similarities, 4)
-    frame["matched_clause_ids"] = [", ".join(ids) for ids in result.clause_assignments]
-    frame["matched_clause_similarities"] = [
-        ", ".join(f"{score:.3f}" for score in scores) for scores in result.clause_similarities
-    ]
     if text_col and text_col in frame.columns:
         texts = frame[text_col].astype(str)
     else:

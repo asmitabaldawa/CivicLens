@@ -8,6 +8,7 @@ representative excerpts already present in the evidence bundle.
 
 from __future__ import annotations
 
+import io
 from typing import Any
 
 REPORTLAB_AVAILABLE = False
@@ -338,6 +339,7 @@ def build_pdf_report(
         "<i>CivicLens is decision support. Human review remains responsible for interpretation.</i>",
         styles["small"]))
 
+    buffer = io.BytesIO()
     doc = SimpleDocTemplate(
         buffer,
         pagesize=A4,
