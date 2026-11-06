@@ -130,6 +130,22 @@ def render() -> None:
                     "**Related clauses:** "
                     + ", ".join(f"{item.get('clause_id')} ({item.get('count')})" for item in cluster.get("clauses", [])[:6])
                 )
+            example_entities = []
+            example_relations = []
+            for example_index in cluster.get("example_indices", [])[:4]:
+                if 0 <= int(example_index) < len(arguments.claims):
+                    claim_row = next(
+                        (item for item in arguments.claims if int(item.get("comment_index", -1)) == int(example_index)),
+                        {},
+                    )
+                    example_entities.extend(claim_row.get("entities", []))
+                    example_relations.extend(claim_row.get("dependency_relations", []))
+            if example_entities:
+                st.markdown("**Named entities**")
+                st.caption(", ".join(f"{item['text']} ({item['label']})" for item in example_entities[:12]))
+            if example_relations:
+                st.markdown("**Dependency relations**")
+                st.caption(", ".join(f"{item['head']} → {item['dependent']} [{item['relation']}]" for item in example_relations[:12]))
         section("Example comments")
         for index in cluster.get("example_indices", [])[:6]:
             index = int(index)

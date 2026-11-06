@@ -35,7 +35,7 @@ def test_full_pipeline_returns_structured_evidence(toy_results, toy_df):
     assert len(result["df"]) == len(toy_df)
     assert result["elapsed_seconds"] >= 0
     assert result["config"]["n_topics"] == 6
-    assert result["sentiment"].backend in {"lexicon", "tfidf", "bm25"}
+    assert result["sentiment"].backend in {"tfidf", "bm25", "roberta", "distilroberta", "distilbert", "skipped"}
     assert result["emotion"] is not None
     assert result["constructiveness"] is not None
     assert result["topics"] is not None
@@ -101,7 +101,7 @@ def test_pipeline_samples_above_row_cap(toy_df, toy_profile):
     assert any("analysis cap" in warning for warning in result["warnings"])
 
 
-def test_pipeline_falls_back_to_lexicon_without_sentiment_labels(toy_df, policy_text):
+def test_pipeline_falls_back_to_transformer_without_sentiment_labels(toy_df, policy_text):
     unlabelled = toy_df.drop(columns=["sentiment_label"])
     from utils.profiler import profile_dataframe
 
@@ -114,7 +114,7 @@ def test_pipeline_falls_back_to_lexicon_without_sentiment_labels(toy_df, policy_
         config={"sentiment_backend": "tfidf", "enable_topics": False, "enable_coordination": False},
     )
 
-    assert result["sentiment"].backend == "lexicon"
+    assert result["sentiment"].backend in {"roberta", "distilroberta", "distilbert", "skipped"}
     assert any("needs a labelled sentiment column" in warning for warning in result["warnings"])
 
 
@@ -163,5 +163,5 @@ def test_default_config_is_conservative():
     assert DEFAULT_CONFIG["max_rows"] >= 1_000
     assert 0 < DEFAULT_CONFIG["coordination_threshold"] < 1
     assert 0 < DEFAULT_CONFIG["clause_min_similarity"] < 1
-    assert DEFAULT_CONFIG["sentiment_backend"] == "lexicon"
+    assert DEFAULT_CONFIG["sentiment_backend"] == "tfidf"
     assert DEFAULT_CONFIG["similarity_method"] in {"tfidf", "bm25"}

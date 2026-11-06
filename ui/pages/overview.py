@@ -210,18 +210,18 @@ def _render_model_comparison(df: pd.DataFrame, profile) -> None:
     """Run Project 1's side-by-side sentiment model comparison on demand."""
     section(
         "Sentiment model comparison",
-        "Compare transparent lexicon, trained TF-IDF/BM25, and optional transformer predictions without replacing the saved analysis.",
+        "Compare TF-IDF, BM25, RoBERTa, and DistilRoBERTa sentiment predictions side by side without replacing the saved analysis.",
     )
-    options = ["lexicon", "tfidf", "bm25", "transformer"]
+    options = ["tfidf", "bm25", "roberta", "distilroberta"]
     selected = st.multiselect(
         "Models to compare",
         options,
-        default=["lexicon", "tfidf", "bm25"],
+        default=["tfidf", "bm25", "roberta", "distilroberta"],
         format_func=lambda value: {
-            "lexicon": "Lexicon baseline",
             "tfidf": "TF-IDF + Logistic Regression",
             "bm25": "BM25 + Logistic Regression",
-            "transformer": "Transformer (optional)",
+            "roberta": "RoBERTa (Twitter sentiment)",
+            "distilroberta": "DistilRoBERTa / DistilBERT sentiment",
         }[value],
         key="overview_model_comparison_models",
     )
@@ -236,7 +236,7 @@ def _render_model_comparison(df: pd.DataFrame, profile) -> None:
         train_labels = labels.loc[mask].astype(str).tolist()
         st.caption(f"Evaluation and supervised models use `{label_col}` ({len(train_labels):,} usable labels).")
     else:
-        st.caption("No labelled sentiment column was detected. TF-IDF/BM25 and accuracy evaluation require labels.")
+        st.caption("No labelled sentiment column was detected. tf-idf/BM25 and accuracy evaluation require labels.")
 
     if not selected or not st.button("Run model comparison", type="primary", key="run_overview_model_comparison"):
         return

@@ -5,8 +5,9 @@ import pandas as pd
 import pytest
 
 from analysis.sentiment import (
+    DistilbertSentimentAnalyzer,
+    RoberTaSentimentAnalyzer,
     SENTIMENT_LABELS,
-    LexiconSentimentAnalyzer,
     SklearnSentimentAnalyzer,
     add_sentiment_columns,
     build_sentiment_analyzer,
@@ -29,33 +30,6 @@ TRAIN_TEXTS = [
     "The application requires two documents and a photograph.",
 ]
 TRAIN_LABELS = ["positive"] * 4 + ["negative"] * 4 + ["neutral"] * 4
-
-
-def test_lexicon_labels_obvious_examples():
-    analyzer = LexiconSentimentAnalyzer()
-    result = analyzer.predict(
-        [
-            "Thank you, the new bus shelter is excellent and very useful.",
-            "The service is terrible and the delay was unacceptable.",
-            "The office opens at nine in the morning.",
-        ]
-    )
-
-    assert result.labels == ["positive", "negative", "neutral"]
-    assert result.polarity[0] > 0 > result.polarity[1]
-    assert set(result.probabilities) == set(SENTIMENT_LABELS)
-    for label in SENTIMENT_LABELS:
-        assert len(result.probabilities[label]) == 3
-
-
-def test_lexicon_handles_empty_and_question_text():
-    analyzer = LexiconSentimentAnalyzer()
-    empty = analyzer.predict_one("")
-    question = analyzer.predict_one("Will the rejected application be reviewed?")
-
-    assert empty[0] == "neutral"
-    assert empty[2] >= 0.35
-    assert question[0] in SENTIMENT_LABELS
 
 
 @pytest.mark.parametrize("backend", ["tfidf", "bm25"])
@@ -81,11 +55,11 @@ def test_sklearn_backend_validates_training_data():
 
 
 def test_build_sentiment_analyzer_modes():
-    analyzer, warnings = build_sentiment_analyzer("lexicon")
-    assert isinstance(analyzer, LexiconSentimentAnalyzer)
+    analyzer, warnings = build_sentiment_analyzer("tfidf", texts=TRAIN_TEXTS, labels=TRAIN_LABELS)
+    assert isinstance(analyzer, SklearnSentimentAnalyzer)
     assert warnings == []
 
-    analyzer, warnings = build_sentiment_analyzer("tfidf", texts=TRAIN_TEXTS, labels=TRAIN_LABELS)
+    analyzer, warnings = build_sentiment_analyzer("bm25", texts=TRAIN_TEXTS, labels=TRAIN_LABELS)
     assert isinstance(analyzer, SklearnSentimentAnalyzer)
     assert warnings == []
 
@@ -95,14 +69,35 @@ def test_build_sentiment_analyzer_modes():
         build_sentiment_analyzer("unknown")
 
 
-def test_transformer_backend_reports_missing_optional_dependency():
-    from analysis.sentiment import TransformerSentimentAnalyzer
+def test_roberta_backend_reports_missing_optional_dependency():
+    from analysis.sentiment import HFTransformerSentimentAnalyzer, RoberTaSentimentAnalyzer
 
-    if TransformerSentimentAnalyzer.is_available():
+    if HFTransformerSentimentAnalyzer.is_available():
         pytest.skip("Optional transformer stack is installed")
 
     with pytest.raises(RuntimeError, match="not installed"):
-        build_sentiment_analyzer("transformer")
+        build_sentiment_analyzer("roberta")
+
+
+def test_distilbert_backend_reports_missing_optional_dependency():
+    from analysis.sentiment import DistilbertSentimentAnalyzer, HFTransformerSentimentAnalyzer
+
+    if HFTransformerSentimentAnalyzer.is_available():
+        pytest.skip("Optional transformer stack is installed")
+
+    with pytest.raises(RuntimeError, match="not installed"):
+        build_sentiment_analyzer("distilbert")
+
+
+def test_roberta_and_distilbert_are_transformer_subclasses():
+    from analysis.sentiment import HFTransformerSentimentAnalyzer
+
+    assert issubclass(RoberTaSentimentAnalyzer, HFTransformerSentimentAnalyzer)
+    assert issubclass(DistilbertSentimentAnalyzer, HFTransformerSentimentAnalyzer)
+    assert RoberTaSentimentAnalyzer.name == "roberta"
+    assert DistilbertSentimentAnalyzer.name == "distilbert"
+    assert RoberTaSentimentAnalyzer._default_model.endswith("twitter-roberta-base-sentiment-latest")
+    assert DistilbertSentimentAnalyzer._default_model.endswith("sst-2-english")
 
 
 def test_summarize_sentiment_counts_and_percentages():
@@ -121,7 +116,9 @@ def test_summarize_sentiment_counts_and_percentages():
 
 def test_add_sentiment_columns_and_group_statistics():
     frame = pd.DataFrame({"comment": ["a", "b", "c"], "region": ["A", "A", "B"]})
-    result = LexiconSentimentAnalyzer().predict(frame["comment"])
+    result = SklearnSentimentAnalyzer(method="tfidf")
+    result.fit(TRAIN_TEXTS, TRAIN_LABELS)
+    result = result.predict(frame["comment"])
 
     enriched = add_sentiment_columns(frame, "comment", result)
     for column in ("sentiment_label", "sentiment_score", "sentiment_confidence"):

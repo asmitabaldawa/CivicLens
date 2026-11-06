@@ -1,4 +1,4 @@
-"""Emotion analysis: lexicon baseline plus optional transformer backend."""
+"""Emotion analysis with EmoRoBERTa/RoBERTa and a transparent fallback."""
 
 from __future__ import annotations
 
@@ -13,7 +13,8 @@ from .lexicon import EMOTION_WORDS, INTENSIFIERS, NEGATION_WORDS
 from .preprocess import clean_text, tokenize
 
 EMOTION_LABELS = ("anger", "fear", "frustration", "hope", "joy", "sadness", "surprise", "neutral")
-_DEFAULT_TRANSFORMER = "j-hartmann/emotion-english-distilroberta-base"
+_DEFAULT_EMOROBERTA = "arpanghoshal/EmoRoBERTa"
+_DEFAULT_ROBERTA = "j-hartmann/emotion-english-distilroberta-base"
 
 
 @dataclass
@@ -75,11 +76,14 @@ class LexiconEmotionAnalyzer:
 
 
 class TransformerEmotionAnalyzer:
-    name = "transformer"
-    display_name = "Transformer emotion"
+    """Shared HuggingFace emotion adapter used by both emotion models."""
+
+    name = "emoroBERTa"
+    display_name = "EmoRoBERTa emotion"
+    default_model = _DEFAULT_EMOROBERTA
 
     def __init__(self, model_name: str | None = None) -> None:
-        self.model_name = model_name or _DEFAULT_TRANSFORMER
+        self.model_name = model_name or self.default_model
         self._pipeline = None
 
     @staticmethod
@@ -111,8 +115,9 @@ class TransformerEmotionAnalyzer:
         confidence: list[float] = []
         for item in outputs:
             entry = item[0] if isinstance(item, list) else item
-            raw = str(entry["label"]).lower()
+            raw = str(entry["label"]).lower().replace(" ", "_")
             label = "anger" if raw == "disgust" else raw
+            label = {"annoyance": "frustration", "love": "joy"}.get(label, label)
             if label not in EMOTION_LABELS:
                 label = "neutral"
             labels.append(label)
@@ -125,12 +130,29 @@ class TransformerEmotionAnalyzer:
         )
 
 
-def build_emotion_analyzer(backend: str = "lexicon") -> tuple[object, list[str]]:
+class EmoRoBERTaEmotionAnalyzer(TransformerEmotionAnalyzer):
+    """GoEmotions-style EmoRoBERTa classifier."""
+
+    name = "emoroBERTa"
+    display_name = "EmoRoBERTa"
+    default_model = _DEFAULT_EMOROBERTA
+
+
+class RoBERTaEmotionAnalyzer(TransformerEmotionAnalyzer):
+    """RoBERTa-family emotion classifier for multilingual/short feedback."""
+
+    name = "roberta"
+    display_name = "RoBERTa emotion"
+    default_model = _DEFAULT_ROBERTA
+
+
+def build_emotion_analyzer(backend: str = "lexicon", model_name: str | None = None) -> tuple[object, list[str]]:
     backend = (backend or "lexicon").lower()
-    if backend == "transformer":
+    if backend in {"transformer", "emoroBERTa".lower(), "roberta"}:
         if not TransformerEmotionAnalyzer.is_available():
-            raise RuntimeError("Transformer emotion backend requires requirements-optional.txt.")
-        return TransformerEmotionAnalyzer(), []
+            raise RuntimeError("RoBERTa emotion requires transformers and torch from requirements.txt.")
+        analyzer_class = RoBERTaEmotionAnalyzer if backend == "roberta" else EmoRoBERTaEmotionAnalyzer
+        return analyzer_class(model_name=model_name), []
     return LexiconEmotionAnalyzer(), []
 
 

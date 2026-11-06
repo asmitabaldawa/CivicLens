@@ -23,18 +23,21 @@ from utils.state import (
 from utils.theme import ACCENT, MUTED, PRIMARY
 
 _SENTIMENT_BACKENDS = {
-    "lexicon": "Lexicon baseline (offline, no labels)",
     "tfidf": "TF-IDF + Logistic Regression (needs labels)",
     "bm25": "BM25 + Logistic Regression (needs labels)",
-    "transformer": "Transformer (optional install)",
+    "roberta": "RoBERTa (Twitter sentiment)",
+    "distilroberta": "DistilRoBERTa / DistilBERT sentiment",
 }
 _EMOTION_BACKENDS = {
-    "lexicon": "Lexicon emotion (offline)",
-    "transformer": "Transformer emotion (optional install)",
+    "lexicon": "Lexicon emotion (fallback)",
+    "emoroBERTa": "EmoRoBERTa (GoEmotions)",
+    "roberta": "RoBERTa emotion",
 }
 _TOPIC_METHODS = {
     "lda": "LDA (scikit-learn)",
+    "gensim_lda": "LDA (Gensim)",
     "nmf": "NMF (scikit-learn)",
+    "bertopic": "BERTopic (embeddings)",
 }
 _SIMILARITY_METHODS = {
     "tfidf": "TF-IDF cosine similarity",
@@ -48,8 +51,8 @@ _TEMPORAL_FREQUENCIES = {
 }
 
 _OPTIONAL_PACKAGES = [
-    ("transformers", "Transformer sentiment and emotion"),
-    ("torch", "PyTorch runtime for transformers"),
+    ("transformers", "RoBERTa, DistilRoBERTa and EmoRoBERTa"),
+    ("torch", "PyTorch runtime for transformer models"),
     ("sentence_transformers", "Semantic similarity upgrade"),
     ("bertopic", "BERTopic topic modelling"),
     ("spacy", "spaCy argument parsing"),
@@ -225,7 +228,7 @@ def _render_model_form(settings: dict) -> None:
             sentiment_backend = st.selectbox(
                 "Sentiment backend",
                 options=list(_SENTIMENT_BACKENDS),
-                index=_option_index(_SENTIMENT_BACKENDS, str(settings.get("sentiment_backend", "lexicon"))),
+                index=_option_index(_SENTIMENT_BACKENDS, str(settings.get("sentiment_backend", "tfidf"))),
                 format_func=lambda value: _SENTIMENT_BACKENDS.get(value, value),
                 key="as_sentiment_backend",
             )
@@ -262,12 +265,19 @@ def _render_model_form(settings: dict) -> None:
                 value=str(settings.get("transformer_model") or ""),
                 placeholder="leave blank for the built-in default",
                 key="as_transformer_model",
-                help="Only used when a transformer backend is selected and the optional packages are installed.",
+                help="Optional HuggingFace checkpoint override for the selected transformer backend.",
+            )
+            emotion_model = st.text_input(
+                "Emotion model override",
+                value=str(settings.get("emotion_model") or ""),
+                placeholder="leave blank for EmoRoBERTa",
+                key="as_emotion_model",
+                help="Optional HuggingFace model id for EmoRoBERTa/RoBERTa emotion classification.",
             )
 
         st.caption(
-            "TF-IDF and BM25 sentiment require a sentiment-label column for training. Without one, the pipeline "
-            "automatically falls back to the transparent lexicon baseline and records a warning."
+            "TF-IDF and BM25 sentiment require a sentiment-label column for training. RoBERTa and DistilRoBERTa "
+            "can classify comments without labels. EmoRoBERTa is the primary emotion model; lexicon remains its fallback."
         )
         submitted = st.form_submit_button("Save model settings", type="primary", width="stretch")
 
@@ -280,13 +290,15 @@ def _render_model_form(settings: dict) -> None:
         "similarity_method": str(similarity_method),
         "use_constructiveness_classifier": bool(use_classifier),
         "transformer_model": transformer_model.strip() or None,
+        "emotion_model": emotion_model.strip() or None,
     }
     _save(updates, "Model settings saved. Re-run the analysis to apply them.")
 
     if has_dataset and not has_labels and sentiment_backend in {"tfidf", "bm25"}:
         note(
-            "This dataset has no sentiment-label column, so the selected supervised backend will fall back to the "
-            "lexicon baseline. Add a label column or use the model comparison page for a weak-label demonstration.",
+            "This dataset has no sentiment-label column, so the selected supervised backend will fall back to a "
+            "transformer backend (RoBERTa or DistilRoBERTa). Add a label column "
+            "to use tf-idf or BM25, or use the model comparison page for a side-by-side comparison.",
             "warn",
         )
     if not has_clause and settings.get("enable_clause_mapping", True):
@@ -612,15 +624,16 @@ def _render_application() -> None:
         installed = _installed(package)
         rows.append(
             {
-                "Optional package": package,
+                "Analysis library": package,
                 "Used for": purpose,
                 "Status": "installed" if installed else "not installed",
             }
         )
     st.dataframe(rows, width="stretch", hide_index=True, height=270)
     st.caption(
-        "The core workflow needs none of these extras. Install `requirements-optional.txt` only for transformer, "
-        "embedding, BERTopic or spaCy upgrades. Missing optional packages are skipped with a warning."
+        "The core workflow is declared in `requirements.txt`, including the transformer and topic-model libraries. "
+        "Sentence-transformer embeddings, BERTopic and spaCy are available as first-class analysis engines. "
+        "A missing package is skipped with a warning."
     )
 
     st.write("")
@@ -639,7 +652,7 @@ def render() -> None:
     page_heading(
         "Settings",
         "Tune the evidence engines and thresholds, configure Groq or a local Ollama model for this session, "
-        "inspect optional dependencies, and control the running application.",
+        "inspect installed analysis libraries, and control the running application.",
         icon="⚙",
     )
     provider = report_provider()
@@ -653,7 +666,7 @@ def render() -> None:
         [
             {
                 "label": "Sentiment",
-                "value": _SENTIMENT_BACKENDS.get(str(settings.get("sentiment_backend", "lexicon")), "—").split(" (")[0],
+                "value": _SENTIMENT_BACKENDS.get(str(settings.get("sentiment_backend", "tfidf")), "—").split(" (")[0],
                 "sub": "next run",
                 "accent": PRIMARY,
             },
@@ -697,8 +710,9 @@ def render() -> None:
     with tabs[1]:
         _render_model_form(settings)
         note(
-            "Backends fall back safely: a supervised sentiment model without labels, or a transformer without its "
-            "optional packages, is replaced by the lexicon baseline with a recorded warning.",
+        "Backends fall back safely: a supervised sentiment model without labels falls back to a transformer "
+        "backend (RoBERTa or DistilRoBERTa), and an unavailable checkpoint falls back to "
+            "tf-idf or BM25 if labels are available. All fallbacks are recorded as warnings.",
             "info",
         )
     with tabs[2]:

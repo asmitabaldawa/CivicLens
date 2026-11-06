@@ -35,7 +35,7 @@ def _load_model(model_name: str = "all-MiniLM-L6-v2"):
     global _MODEL, _MODEL_NAME
     if not is_available():
         raise EmbeddingUnavailable(
-            "sentence-transformers is not installed. Install requirements-optional.txt "
+            "sentence-transformers is not installed. Install requirements.txt "
             "or choose the TF-IDF/BM25 method."
         )
     from sentence_transformers import SentenceTransformer  # type: ignore

@@ -24,14 +24,21 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
     confusion_matrix,
+    f1_score,
     precision_recall_fscore_support,
 )
 from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
 from sklearn.pipeline import Pipeline
 
 from analysis.bm25 import BM25Retriever, BM25Vectorizer, TfidfRetriever
-from analysis.preprocess import tokenize
-from analysis.sentiment import SENTIMENT_LABELS, LexiconSentimentAnalyzer
+from analysis.lexicon import (
+    NEGATIVE_WORDS,
+    POSITIVE_WORDS,
+    STRONG_NEGATIVE_WORDS,
+    WEAK_POSITIVE_WORDS,
+)
+from analysis.preprocess import clean_text, tokenize
+from analysis.sentiment import SENTIMENT_LABELS
 
 
 def _make_pipeline(method: str, max_features: int = 12_000, C: float = 2.0) -> Pipeline:
@@ -214,9 +221,99 @@ def sentiment_benchmark(
 
 
 def weak_sentiment_labels(texts: Sequence[str]) -> list[str]:
-    """Generate clearly-labelled weak labels for demonstration only."""
-    analyzer = LexiconSentimentAnalyzer()
-    return analyzer.predict(list(texts)).labels
+    """Generate clearly-labelled weak labels for demonstration only.
+
+    Uses a simple keyword heuristic from the lexicon module. This is intended
+    for demonstration benchmarks only, not as a substitute for human labels.
+    """
+    labels: list[str] = []
+    for text in texts:
+        tokens = set(tokenize(clean_text(text), remove_stopwords=False))
+        pos = bool(tokens & (POSITIVE_WORDS | WEAK_POSITIVE_WORDS))
+        neg = bool(tokens & (NEGATIVE_WORDS | STRONG_NEGATIVE_WORDS))
+        if pos and neg:
+            label = "neutral"
+        elif pos:
+            label = "positive"
+        elif neg:
+            label = "negative"
+        else:
+            label = "neutral"
+        labels.append(label)
+    return labels
+
+
+def compare_sentiment_models(
+    texts: Sequence[str],
+    labels: Sequence[str] | None = None,
+    *,
+    transformer_model: str | None = None,
+) -> dict:
+    """Run the four handoff sentiment backends on the same comments.
+
+    TF-IDF and BM25 use supplied labels, or clearly-marked weak lexicon labels
+    when references are absent. RoBERTa and DistilBERT can score unlabelled
+    comments. A missing optional transformer is represented as a model-level
+    error instead of preventing the other models from being compared.
+    """
+    from analysis.sentiment import build_sentiment_analyzer
+
+    clean_texts = [str(text or "") for text in texts]
+    reference_labels = None
+    if labels is not None:
+        reference_labels = [str(label) for label in labels]
+        if len(reference_labels) != len(clean_texts):
+            raise ValueError("texts and labels must have the same length.")
+    training_labels = reference_labels or weak_sentiment_labels(clean_texts)
+    label_source = "provided labels" if reference_labels is not None else "weak lexicon labels"
+
+    rows: list[dict] = []
+    predictions: dict[str, list[str]] = {}
+    warnings: list[str] = []
+    for backend in ("tfidf", "bm25", "roberta", "distilroberta"):
+        row = {"model": backend, "status": "error"}
+        try:
+            if backend in {"tfidf", "bm25"}:
+                analyzer, _ = build_sentiment_analyzer(
+                    backend, texts=clean_texts, labels=training_labels
+                )
+            else:
+                analyzer, _ = build_sentiment_analyzer(
+                    backend, transformer_model=transformer_model
+                )
+            result = analyzer.predict(clean_texts)
+            predictions[backend] = result.labels
+            row.update(
+                {
+                    "status": "ok",
+                    "positive": result.labels.count("positive"),
+                    "neutral": result.labels.count("neutral"),
+                    "negative": result.labels.count("negative"),
+                    "mean_confidence": round(float(np.mean(result.confidence)), 4),
+                    "mean_polarity": round(float(np.mean(result.polarity)), 4),
+                }
+            )
+            if reference_labels is not None:
+                row["accuracy"] = round(
+                    float(np.mean(np.asarray(result.labels) == np.asarray(reference_labels))), 4
+                )
+                row["macro_f1"] = round(
+                    float(f1_score(reference_labels, result.labels, labels=list(SENTIMENT_LABELS), average="macro", zero_division=0)),
+                    4,
+                )
+        except Exception as exc:
+            row["error"] = str(exc)
+            warnings.append(f"{backend}: {exc}")
+        rows.append(row)
+    return {
+        "ok": any(row["status"] == "ok" for row in rows),
+        "models": rows,
+        "predictions": predictions,
+        "n_documents": len(clean_texts),
+        "label_source": label_source,
+        "reference_metrics": reference_labels is not None,
+        "warnings": warnings,
+    }
 
 
 def retrieval_benchmark(

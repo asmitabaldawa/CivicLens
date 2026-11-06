@@ -10,7 +10,7 @@ from ui.components import button_group, page_heading
 
 
 _VIEWS = {
-    "TF-IDF vs BM25": ("comparison", "Retrieval and model comparison benchmarks."),
+    "Sentiment models": ("comparison", "Compare TF-IDF, BM25, RoBERTa and DistilRoBERTa; inspect retrieval benchmarks."),
     "Review integrity": ("review_integrity", "Check evidence quality, consensus, and review signals."),
     "AI Reports": ("report", "Evidence-grounded Groq, Ollama, and offline reports."),
     "Export": ("export", "Download analysed data, evidence bundles, reports, and PDF exports."),
@@ -20,7 +20,7 @@ _VIEWS = {
 def render() -> None:
     page_heading(
         "Models",
-        "Compare analytical models, review integrity, and generate or export evidence-grounded reports.",
+        "Compare all sentiment models, review integrity, and generate or export evidence-grounded reports.",
         icon="⚖",
     )
     labels = list(_VIEWS)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+import importlib.util
 
 from analysis.clause_mapping import map_comments_to_clauses
 from analysis.arguments import build_networkx_graph, NETWORKX_AVAILABLE
@@ -60,12 +61,14 @@ def test_build_networkx_graph():
         assert graph is None
 
 
+@pytest.mark.skipif(is_available(), reason="sentence-transformers is installed in this environment")
 def test_embeddings_unavailable_without_optional_dep():
     assert is_available() is False
     with pytest.raises(RuntimeError):
         encode(["some text"])
 
 
+@pytest.mark.skipif(importlib.util.find_spec("bertopic") is not None, reason="BERTopic is installed in this environment")
 def test_bertopic_unavailable_without_optional_dep():
     docs = ["some feedback comment here"] * 10
     with pytest.raises(RuntimeError):

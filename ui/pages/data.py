@@ -342,10 +342,10 @@ def _render_run_panel() -> None:
 
     settings = st.session_state.get("settings", {})
     engine_labels = {
-        "lexicon": "Lexicon baseline",
         "tfidf": "TF-IDF + Logistic Regression",
         "bm25": "BM25 + Logistic Regression",
-        "transformer": "Transformer (optional)",
+        "roberta": "RoBERTa (Twitter sentiment)",
+        "distilroberta": "DistilRoBERTa / DistilBERT sentiment",
     }
     metric_row(
         [

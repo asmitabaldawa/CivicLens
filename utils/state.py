@@ -35,8 +35,8 @@ PAGE_TITLES = {key: label for key, label, _ in PAGES}
 PAGE_ICONS = {key: icon for key, _, icon in PAGES}
 
 DEFAULT_SETTINGS: dict[str, Any] = {
-    "sentiment_backend": "lexicon",
-    "emotion_backend": "lexicon",
+    "sentiment_backend": "tfidf",
+    "emotion_backend": "emoroBERTa",
     "similarity_method": "tfidf",
     "topic_method": "lda",
     "n_topics": 0,
@@ -57,6 +57,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "use_constructiveness_classifier": True,
     "temporal_frequency": "auto",
     "transformer_model": None,
+    "emotion_model": None,
 }
 
 _REQUIRED_KEYS = {

@@ -8,6 +8,7 @@ mining model, and the UI labels it as an exploratory view.
 from __future__ import annotations
 
 import re
+import importlib.util
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Sequence
@@ -29,6 +30,35 @@ except Exception:  # pragma: no cover - networkx is a declared dependency
 
 STANCE_ORDER = ("Support", "Oppose", "Concern", "Negative", "Positive", "Neutral")
 _STANCE_ORDER = STANCE_ORDER
+_SPACY_NLP = None
+_SPACY_ATTEMPTED = False
+
+
+def _spacy_annotations(text: str) -> tuple[list[dict], list[dict], str | None]:
+    """Return optional NER and dependency edges without making spaCy required."""
+    global _SPACY_NLP, _SPACY_ATTEMPTED
+    if not _SPACY_ATTEMPTED:
+        _SPACY_ATTEMPTED = True
+        if importlib.util.find_spec("spacy") is not None:
+            try:
+                import spacy  # type: ignore
+
+                _SPACY_NLP = spacy.load("en_core_web_sm")
+            except Exception:
+                _SPACY_NLP = None
+    if _SPACY_NLP is None:
+        return [], [], "spaCy model en_core_web_sm is unavailable; NER/dependency enrichment was skipped."
+    doc = _SPACY_NLP(text)
+    entities = [
+        {"text": entity.text, "label": entity.label_, "start": int(entity.start_char), "end": int(entity.end_char)}
+        for entity in doc.ents
+    ]
+    relations = [
+        {"head": token.head.text, "dependent": token.text, "relation": token.dep_}
+        for token in doc
+        if token.head is not token and token.dep_ not in {"punct", "det"}
+    ]
+    return entities, relations, None
 
 
 @dataclass
@@ -130,6 +160,7 @@ def extract_arguments(
         "Claim and reason extraction is rule-based and exploratory; it is not a validated argument-mining model.",
         "A sentiment lean is not the same as a policy stance. Review the source sentence before drawing conclusions.",
     ]
+    spaCy_warning_added = False
     rows: list[dict] = []
     claim_texts: list[str] = []
     total = min(len(texts), max_comments)
@@ -144,6 +175,10 @@ def extract_arguments(
         if not claim:
             continue
         reasons = _extract_reasons(sentences, claim)
+        entities, dependency_relations, annotation_warning = _spacy_annotations(text)
+        if annotation_warning and not spaCy_warning_added:
+            warnings.append(annotation_warning)
+            spaCy_warning_added = True
         clause_id = ""
         if clause_ids is not None and idx < len(clause_ids):
             clause_id = str(clause_ids[idx] or "")
@@ -159,6 +194,8 @@ def extract_arguments(
                 "clause_id": clause_id,
                 "sentence_count": len(sentences),
                 "original_text": text,
+                "entities": entities,
+                "dependency_relations": dependency_relations,
             }
         )
         claim_texts.append(truncate(claim, 300))
@@ -345,4 +382,3 @@ __all__ = [
     "extract_arguments",
     "argument_table",
 ]
-

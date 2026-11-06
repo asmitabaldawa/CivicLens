@@ -9,6 +9,7 @@ import streamlit as st
 
 from analysis.benchmark import (
     benchmark_table,
+    compare_sentiment_models,
     retrieval_benchmark,
     retrieval_table,
     sentiment_benchmark,
@@ -190,6 +191,48 @@ def _render_retrieval(bench: dict) -> None:
         note(warning, "info")
 
 
+def _render_four_way_comparison(df: pd.DataFrame) -> None:
+    """Compare TF-IDF, BM25, RoBERTa and DistilRoBERTa in one table."""
+    section(
+        "Four-model sentiment comparison",
+        "All four sentiment implementations score the same feedback. Transformer models may download on first use.",
+    )
+    labels = None
+    if "reference_sentiment_label" in df.columns and df["reference_sentiment_label"].notna().all():
+        labels = df["reference_sentiment_label"].astype(str).tolist()
+    st.caption(
+        "TF-IDF, BM25, RoBERTa and DistilRoBERTa use the same feedback rows. TF-IDF and BM25 use supplied labels, or clearly-marked weak lexicon labels when references are absent. "
+        "Accuracy and macro-F1 are shown only against supplied reference labels."
+    )
+    if st.button("Run all four sentiment models", type="primary", key="run_four_way_sentiment_comparison"):
+        with st.spinner("Running TF-IDF, BM25, RoBERTa and DistilRoBERTa..."):
+            try:
+                st.session_state["four_way_sentiment"] = compare_sentiment_models(
+                    df["analysis_text"].astype(str).tolist(),
+                    labels,
+                    transformer_model=(st.session_state.get("settings") or {}).get("transformer_model"),
+                )
+            except Exception as exc:
+                st.session_state["four_way_sentiment"] = {"ok": False, "error": str(exc)}
+        st.rerun()
+    comparison = st.session_state.get("four_way_sentiment")
+    if not comparison:
+        st.caption("Press the button to run the comparison; model execution is intentionally explicit.")
+        return
+    if comparison.get("error"):
+        st.error(comparison["error"])
+        return
+    table = pd.DataFrame(comparison.get("models", []))
+    names = {"tfidf": "TF-IDF", "bm25": "BM25", "roberta": "RoBERTa", "distilroberta": "DistilRoBERTa"}
+    if not table.empty:
+        table.insert(1, "Model", table["model"].map(names).fillna(table["model"]))
+        table = table.drop(columns=["model"], errors="ignore")
+        st.dataframe(table, width="stretch")
+        download_frame(table, "civiclens_four_sentiment_models.csv", "Download four-model comparison", key="download_four_way_sentiment")
+    for warning in comparison.get("warnings", []):
+        note(warning, "warn")
+
+
 def render() -> None:
     results = get_results()
     if results is None:
@@ -198,6 +241,9 @@ def render() -> None:
         require_results()
         return
     df: pd.DataFrame = results["df"]
+
+    _render_four_way_comparison(df)
+    st.write("")
 
     page_heading(
         "TF-IDF vs Best Match 25",

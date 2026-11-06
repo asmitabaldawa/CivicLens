@@ -87,7 +87,7 @@ def build_local_report(bundle: dict, report_type: str = "Executive briefing") ->
     lines.append("")
     lines.append(f"- Sentiment: {_counts_block(sentiment.get('counts'))}")
     lines.append(f"- Dominant sentiment: **{str(sentiment.get('dominant', 'n/a')).title()}**")
-    lines.append(f"- Mean polarity (lexicon scale −1 to +1): **{_num(sentiment.get('mean_polarity'), 3)}**")
+    lines.append(f"- Mean polarity (scale −1 to +1): **{_num(sentiment.get('mean_polarity'), 3)}**")
     emotion_counts = emotion.get("counts") or {}
     if emotion_counts:
         ordered = sorted(emotion_counts.items(), key=lambda item: item[1], reverse=True)

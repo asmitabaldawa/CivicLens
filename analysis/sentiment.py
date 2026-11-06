@@ -2,14 +2,10 @@
 
 Backends
 --------
-lexicon      Fast, offline, transparent rule-based baseline (default).
 tfidf        TF-IDF + Logistic Regression trained on supplied labels.
 bm25         Best Match 25 features + Logistic Regression (the comparator).
-transformer  Optional RoBERTa/DistilBERT pipeline (requires requirements-optional).
-
-The lexicon backend is deliberately conservative: it is a baseline, not a
-validated production classifier. The Model Comparison page exists to measure
-the difference rather than hide it.
+    roberta      RoBERTa (Twitter sentiment) via HuggingFace.
+    distilroberta DistilRoBERTa/DistilBERT-family sentiment via HuggingFace.
 """
 
 from __future__ import annotations
@@ -25,108 +21,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 
 from .bm25 import BM25Vectorizer
-from .lexicon import (
-    CONTRAST_WORDS,
-    DIMINISHERS,
-    EMOJI_SENTIMENT,
-    INTENSIFIERS,
-    NEGATIVE_WORDS,
-    NEGATION_WORDS,
-    POSITIVE_WORDS,
-    STRONG_NEGATIVE_WORDS,
-    WEAK_POSITIVE_WORDS,
-)
-from .preprocess import clean_text, tokenize
 
 SENTIMENT_LABELS = ("negative", "neutral", "positive")
-_DEFAULT_TRANSFORMER = "cardiffnlp/twitter-roberta-base-sentiment-latest"
-
-# Multi-word cues that a bag-of-words lexicon misses ("too low", "not clear").
-_NEGATIVE_PHRASES: tuple[tuple[str, float], ...] = (
-    ("too low", 1.4),
-    ("too late", 1.2),
-    ("too rigid", 1.2),
-    ("too short", 1.1),
-    ("too expensive", 1.5),
-    ("not clear", 1.3),
-    ("unclear", 1.2),
-    ("not usable", 1.4),
-    ("not listed", 1.1),
-    ("not updated", 1.2),
-    ("not aware", 1.2),
-    ("have not heard", 1.2),
-    ("has not been updated", 1.3),
-    ("not accepted", 1.2),
-    ("no written reason", 1.3),
-    ("without a", 0.6),
-    ("instead of", 0.8),
-    ("more than four months", 1.4),
-    ("took months", 1.2),
-    ("takes months", 1.2),
-    ("delay", 0.9),
-    ("delays", 0.9),
-    ("delayed", 0.9),
-    ("pending", 0.8),
-    ("crash", 1.2),
-    ("crashed", 1.2),
-    ("excludes", 1.2),
-    ("excluded", 1.2),
-    ("exclusion", 1.0),
-    ("lose the entire", 1.3),
-    ("cliff edge", 1.2),
-    ("at high interest", 1.1),
-    ("poor proxy", 1.1),
-    ("does not cover", 1.3),
-    ("does not fit", 1.2),
-    ("will worsen", 1.3),
-    ("face difficulty", 1.2),
-    ("not happy", 1.2),
-    ("not satisfied", 1.2),
-    ("no time", 1.1),
-    ("vote-bank", 1.1),
-)
-
-_POSITIVE_PHRASES: tuple[tuple[str, float], ...] = (
-    ("right model", 1.2),
-    ("right approach", 1.2),
-    ("right priority", 1.1),
-    ("welcome step", 1.2),
-    ("welcome but", 0.4),
-    ("good start", 0.9),
-    ("well designed", 1.2),
-    ("well-designed", 1.2),
-    ("good idea", 0.8),
-    ("reduces middlemen", 1.2),
-    ("reduces leakage", 1.2),
-    ("build trust", 1.1),
-    ("good initiative", 1.2),
-    ("deserves adequate funding", 1.0),
-    ("is necessary", 0.8),
-    ("reasonable start", 0.8),
-    ("positive step", 1.1),
-    ("important step", 1.0),
-    ("support the scheme", 1.2),
-    ("i support", 1.1),
-    ("thank you", 1.1),
-    ("keep it up", 1.0),
-)
-
-_QUESTION_STARTS = (
-    "will ",
-    "what ",
-    "when ",
-    "how ",
-    "is ",
-    "are ",
-    "can ",
-    "could ",
-    "should ",
-    "does ",
-    "do ",
-    "who ",
-    "why ",
-    "where ",
-)
 
 
 @dataclass
@@ -148,128 +44,6 @@ class BaseSentimentAnalyzer:
 
     def predict(self, texts: Sequence[str]) -> SentimentResult:  # pragma: no cover - interface
         raise NotImplementedError
-
-
-def _probabilities_from_score(score: float) -> dict[str, float]:
-    magnitude = abs(score)
-    neutral = max(0.06, 1.0 - min(0.88, magnitude / 3.2))
-    remainder = 1.0 - neutral
-    if score >= 0:
-        positive_share = 0.55 + 0.45 * min(1.0, magnitude / 3.0)
-        positive = remainder * positive_share
-        negative = remainder * (1.0 - positive_share)
-    else:
-        negative_share = 0.55 + 0.45 * min(1.0, magnitude / 3.0)
-        negative = remainder * negative_share
-        positive = remainder * (1.0 - negative_share)
-    return {"positive": positive, "neutral": neutral, "negative": negative}
-
-
-class LexiconSentimentAnalyzer(BaseSentimentAnalyzer):
-    name = "lexicon"
-    display_name = "Lexicon baseline"
-
-    def predict_one(self, text: str) -> tuple[str, float, float, dict[str, float]]:
-        cleaned = clean_text(text)
-        tokens = tokenize(cleaned, remove_stopwords=False)
-        if not tokens:
-            return "neutral", 0.0, 0.35, {"positive": 0.15, "neutral": 0.7, "negative": 0.15}
-
-        lower_tokens = [token.lower() for token in tokens]
-        contrast_index = next(
-            (idx for idx, token in enumerate(lower_tokens) if token in CONTRAST_WORDS),
-            None,
-        )
-
-        pos_score = 0.0
-        neg_score = 0.0
-        for idx, token in enumerate(lower_tokens):
-            base = 0.0
-            if token in STRONG_NEGATIVE_WORDS:
-                base = -1.6
-            elif token in NEGATIVE_WORDS:
-                base = -1.0
-            elif token in WEAK_POSITIVE_WORDS:
-                base = 0.55
-            elif token in POSITIVE_WORDS:
-                base = 1.0
-            if base == 0.0:
-                continue
-
-            window = lower_tokens[max(0, idx - 3) : idx]
-            if any(word in NEGATION_WORDS for word in window):
-                base *= -0.85
-            if any(word in INTENSIFIERS for word in window):
-                base *= 1.45
-            if any(word in DIMINISHERS for word in window):
-                base *= 0.6
-
-            if contrast_index is not None:
-                base *= 1.25 if idx > contrast_index else 0.6
-
-            if base > 0:
-                pos_score += base
-            else:
-                neg_score += -base
-
-        lowered_clean = cleaned.lower()
-        for phrase, weight in _NEGATIVE_PHRASES:
-            if phrase in lowered_clean:
-                neg_score += weight
-        for phrase, weight in _POSITIVE_PHRASES:
-            if phrase in lowered_clean:
-                pos_score += weight
-
-        # Questions that simply ask for clarification are usually neutral even
-        # when they contain words like "rejected" or "exclusion".
-        is_question = "?" in text or lowered_clean.startswith(_QUESTION_STARTS)
-        if is_question and abs(pos_score - neg_score) < 2.2:
-            pos_score *= 0.55
-            neg_score *= 0.55
-
-        emoji_score = sum(EMOJI_SENTIMENT.get(char, 0.0) for char in cleaned)
-        score = (pos_score - neg_score) + emoji_score
-        polarity = float(np.tanh(score / 2.6))
-        probabilities = _probabilities_from_score(score)
-
-        if score >= 0.75:
-            label = "positive"
-        elif score <= -0.75:
-            label = "negative"
-        else:
-            label = "neutral"
-
-        hits = pos_score + neg_score
-        confidence = float(
-            np.clip(
-                0.35 + abs(polarity) * 0.55 + min(hits, 4.0) * 0.04,
-                0.35,
-                0.97,
-            )
-        )
-        if label == "neutral":
-            confidence = float(np.clip(0.5 + (0.75 - abs(score)) * 0.2, 0.5, 0.78))
-        return label, polarity, confidence, probabilities
-
-    def predict(self, texts: Sequence[str]) -> SentimentResult:
-        labels: list[str] = []
-        polarity: list[float] = []
-        confidence: list[float] = []
-        probabilities = {"positive": [], "neutral": [], "negative": []}
-        for text in texts:
-            label, score, conf, probs = self.predict_one(text)
-            labels.append(label)
-            polarity.append(score)
-            confidence.append(conf)
-            for key in probabilities:
-                probabilities[key].append(probs[key])
-        return SentimentResult(
-            labels=labels,
-            polarity=np.asarray(polarity, dtype=float),
-            confidence=np.asarray(confidence, dtype=float),
-            probabilities={key: np.asarray(values, dtype=float) for key, values in probabilities.items()},
-            backend=self.name,
-        )
 
 
 class SklearnSentimentAnalyzer(BaseSentimentAnalyzer):
@@ -366,12 +140,23 @@ class SklearnSentimentAnalyzer(BaseSentimentAnalyzer):
         return output
 
 
-class TransformerSentimentAnalyzer(BaseSentimentAnalyzer):
-    name = "transformer"
-    display_name = "Transformer"
+class HFTransformerSentimentAnalyzer(BaseSentimentAnalyzer):
+    """Base class for HuggingFace transformer sentiment models.
+
+    Subclasses set ``_default_model`` (a public HuggingFace model id) and
+    ``_label_map`` (raw label id -> CivicLens label). Pipeline loading,
+    batching, truncation and probability normalisation are shared so every
+    transformer backend behaves identically and degrades gracefully when the
+    transformers/torch stack is unavailable.
+    """
+
+    name = "hf_transformer"
+    display_name = "HuggingFace Transformer"
+    _default_model: str | None = None
+    _label_map: dict[str, str] = {}
 
     def __init__(self, model_name: str | None = None, batch_size: int = 16) -> None:
-        self.model_name = model_name or _DEFAULT_TRANSFORMER
+        self.model_name = model_name or self._default_model
         self.batch_size = batch_size
         self._pipeline = None
         self.warnings: list[str] = []
@@ -398,19 +183,15 @@ class TransformerSentimentAnalyzer(BaseSentimentAnalyzer):
         except Exception as exc:
             raise RuntimeError(
                 f"Could not load transformer model '{self.model_name}'. "
-                "Check your internet connection or install requirements-optional.txt. "
+                "Check your internet connection or install requirements.txt. "
                 f"Details: {exc}"
             ) from exc
         return self._pipeline
 
     def _map_label(self, raw_label: str) -> str:
         label = str(raw_label).lower()
-        if label in {"label_0", "negative", "neg", "0"}:
-            return "negative"
-        if label in {"label_1", "neutral", "neu"}:
-            return "neutral"
-        if label in {"label_2", "positive", "pos", "1"}:
-            return "positive"
+        if label in self._label_map:
+            return self._label_map[label]
         if "pos" in label:
             return "positive"
         if "neg" in label:
@@ -445,33 +226,93 @@ class TransformerSentimentAnalyzer(BaseSentimentAnalyzer):
         )
 
 
+class RoberTaSentimentAnalyzer(HFTransformerSentimentAnalyzer):
+    """RoBERTa sentiment classifier trained on Twitter data.
+
+    The default model ``cardiffnlp/twitter-roberta-base-sentiment-latest``
+    predicts negative / neutral / positive and is well suited to short
+    public-feedback comments.
+    """
+
+    name = "roberta"
+    display_name = "RoBERTa (Twitter sentiment)"
+    _default_model = "cardiffnlp/twitter-roberta-base-sentiment-latest"
+    _label_map = {
+        "label_0": "negative",
+        "label_1": "neutral",
+        "label_2": "positive",
+        "negative": "negative",
+        "neutral": "neutral",
+        "positive": "positive",
+    }
+
+
+class DistilbertSentimentAnalyzer(HFTransformerSentimentAnalyzer):
+    """DistilBERT sentiment classifier fine-tuned on SST-2.
+
+    The default model ``distilbert-base-uncased-finetuned-sst-2-english``
+    predicts negative / positive only (no neutral), so the neutral probability
+    is reported as 0.0 and the label is always one of the two polarities.
+    """
+
+    name = "distilbert"
+    display_name = "DistilBERT (SST-2 sentiment)"
+    _default_model = "distilbert-base-uncased-finetuned-sst-2-english"
+    _label_map = {
+        "label_0": "negative",
+        "label_1": "positive",
+        "negative": "negative",
+        "positive": "positive",
+    }
+
+
+class DistilRoBERTaSentimentAnalyzer(DistilbertSentimentAnalyzer):
+    """Compatibility name for the DistilRoBERTa sentiment backend.
+
+    The default checkpoint remains the stable SST-2 DistilBERT checkpoint;
+    callers may provide a DistilRoBERTa checkpoint through ``model_name``.
+    """
+
+    name = "distilroberta"
+    display_name = "DistilRoBERTa / DistilBERT sentiment"
+
+
 def build_sentiment_analyzer(
-    backend: str = "lexicon",
+    backend: str = "tfidf",
     texts: Sequence[str] | None = None,
     labels: Sequence[str] | None = None,
     transformer_model: str | None = None,
 ) -> tuple[BaseSentimentAnalyzer, list[str]]:
-    """Build a sentiment backend, returning ``(analyzer, warnings)``."""
-    backend = (backend or "lexicon").lower()
+    """Build a sentiment backend, returning ``(analyzer, warnings)``.
+
+    Supported backends: ``tfidf``, ``bm25``, ``roberta``, ``distilroberta``.
+    ``distilbert`` remains an alias for existing configurations.
+    ``tfidf`` and ``bm25`` require labelled training examples.
+    """
+    backend = (backend or "tfidf").lower()
     warnings: list[str] = []
     if backend == "auto":
-        backend = "lexicon"
+        backend = "tfidf"
 
-    if backend == "lexicon":
-        return LexiconSentimentAnalyzer(), warnings
     if backend in {"tfidf", "bm25"}:
         if texts is None or labels is None:
             raise ValueError("Training a sentiment classifier requires labelled examples.")
         analyzer = SklearnSentimentAnalyzer(method=backend)
         analyzer.fit(texts, labels)
         return analyzer, warnings
-    if backend == "transformer":
-        if not TransformerSentimentAnalyzer.is_available():
+
+    _TRANSFORMER_BACKENDS = {
+        "roberta": RoberTaSentimentAnalyzer,
+        "distilroberta": DistilRoBERTaSentimentAnalyzer,
+        "distilbert": DistilbertSentimentAnalyzer,
+    }
+    if backend in _TRANSFORMER_BACKENDS:
+        if not HFTransformerSentimentAnalyzer.is_available():
             raise RuntimeError(
-                "Transformer backend is not installed. Install requirements-optional.txt "
-                "or choose the lexicon/TF-IDF/BM25 backend."
+                "Transformer backend is not installed. Install requirements.txt "
+                "or choose the tfidf/bm25 backend."
             )
-        analyzer = TransformerSentimentAnalyzer(model_name=transformer_model)
+        analyzer = _TRANSFORMER_BACKENDS[backend](model_name=transformer_model)
         return analyzer, warnings
     raise ValueError(f"Unknown sentiment backend: {backend}")
 

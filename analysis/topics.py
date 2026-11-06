@@ -1,4 +1,4 @@
-"""Topic discovery with a transparent scikit-learn LDA/NMF baseline."""
+"""Topic discovery with LDA, Gensim LDA, NMF and optional BERTopic."""
 
 from __future__ import annotations
 
@@ -122,12 +122,82 @@ def discover_topics(
     warnings: list[str] = []
     method = method.lower()
 
-    if method == "bertopic":
-        raise RuntimeError(
-            "BERTopic requires sentence-transformers and bertopic, which are "
-            "optional dependencies. Install requirements-optional.txt or use "
-            "method='lda' or method='nmf'."
-        )
+    if method in {"bertopic", "gensim", "gensim_lda"}:
+        try:
+            if method == "bertopic":
+                from bertopic import BERTopic  # type: ignore
+
+                model = BERTopic(verbose=False, calculate_probabilities=True, min_topic_size=max(2, min(10, n_docs // 20)))
+                labels, probabilities = model.fit_transform(documents)
+                labels = np.asarray(labels, dtype=int)
+                if probabilities is None:
+                    probabilities = np.ones((n_docs, 1), dtype=float)
+                probabilities = np.asarray(probabilities, dtype=float)
+                row_probabilities = np.max(probabilities, axis=1) if probabilities.ndim == 2 else np.ones(n_docs)
+                topic_info = []
+                for topic_id in sorted(set(int(value) for value in labels if int(value) >= 0)):
+                    members = np.where(labels == topic_id)[0]
+                    words = [str(item[0]) for item in (model.get_topic(topic_id) or [])[:12]]
+                    topic_info.append({
+                        "id": topic_id,
+                        "label": _theme_name(words),
+                        "keywords": words,
+                        "size": int(len(members)),
+                        "share": round(float(len(members) / n_docs * 100), 1),
+                        "mean_probability": round(float(np.mean(row_probabilities[members])), 3),
+                        "representative_indices": [int(idx) for idx in members[:5]],
+                        "sentiment": _topic_sentiment_distribution(members, sentiment_labels),
+                        "emotion": _topic_emotion_distribution(members, emotion_labels),
+                    })
+                if np.any(labels < 0):
+                    warnings.append("BERTopic marked some comments as outliers; they remain unassigned.")
+                return TopicResult(labels, row_probabilities, topic_info, method, len(topic_info), 0, warnings)
+
+            from gensim.corpora import Dictionary  # type: ignore
+            from gensim.models import LdaModel  # type: ignore
+
+            tokenized = [document.split() for document in documents]
+            dictionary = Dictionary(tokenized)
+            dictionary.filter_extremes(no_below=1, no_above=0.95, keep_n=max_features)
+            corpus = [dictionary.doc2bow(tokens) for tokens in tokenized]
+            if not dictionary:
+                return _single_topic_result(documents, sentiment_labels, emotion_labels, method, ["Gensim found no usable vocabulary."])
+            model = LdaModel(corpus=corpus, id2word=dictionary, num_topics=k, random_state=random_state, passes=8)
+            assignments = []
+            row_probabilities = []
+            for bow in corpus:
+                distribution = model.get_document_topics(bow, minimum_probability=0.0)
+                topic_id, probability = max(distribution, key=lambda item: item[1])
+                assignments.append(int(topic_id))
+                row_probabilities.append(float(probability))
+            labels = np.asarray(assignments, dtype=int)
+            row_probabilities = np.asarray(row_probabilities, dtype=float)
+            topic_info = []
+            for topic_id in range(k):
+                members = np.where(labels == topic_id)[0]
+                if len(members) == 0:
+                    continue
+                words = [str(word) for word, _ in model.show_topic(topic_id, topn=12)]
+                topic_info.append({
+                    "id": topic_id,
+                    "label": _theme_name(words),
+                    "keywords": words,
+                    "size": int(len(members)),
+                    "share": round(float(len(members) / n_docs * 100), 1),
+                    "mean_probability": round(float(np.mean(row_probabilities[members])), 3),
+                    "representative_indices": [int(idx) for idx in members[:5]],
+                    "sentiment": _topic_sentiment_distribution(members, sentiment_labels),
+                    "emotion": _topic_emotion_distribution(members, emotion_labels),
+                })
+            return TopicResult(labels, row_probabilities, topic_info, method, len(topic_info), len(dictionary), warnings)
+        except ImportError as exc:
+            package = "BERTopic" if method == "bertopic" else "Gensim"
+            raise RuntimeError(
+                f"{package} is not installed. Install requirements.txt or use method='lda' or method='nmf'."
+            ) from exc
+        except Exception as exc:
+            warnings.append(f"{method} topic model failed ({exc}); using one broad topic.")
+            return _single_topic_result(documents, sentiment_labels, emotion_labels, method, warnings)
 
     try:
         if method == "nmf":

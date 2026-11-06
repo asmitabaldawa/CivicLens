@@ -20,7 +20,7 @@ _VIEWS = {
     "Data Explorer": ("data", "Upload, profile, map columns, and run analysis."),
     "Sentiment": ("sentiment", "Sentiment distribution, confidence, and group comparisons."),
     "Emotion": ("emotion", "Emotion distribution and sentiment/emotion relationships."),
-    "Model comparison": ("model_comparison", "Compare lexicon, TF-IDF, BM25, and optional transformer predictions."),
+    "Model comparison": ("model_comparison", "Compare TF-IDF, BM25, RoBERTa, and DistilRoBERTa sentiment predictions."),
     "Comment explorer": ("comment_explorer", "Search, filter, inspect, and download individual comments."),
     "Topics": ("topics", "Topic discovery, representatives, and topic trends."),
     "Feedback Quality": ("constructiveness", "Constructiveness scores, examples, calibration, and annotation."),

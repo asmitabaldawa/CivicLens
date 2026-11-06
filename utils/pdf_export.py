@@ -40,7 +40,7 @@ def _styles() -> dict[str, Any]:
     if not REPORTLAB_AVAILABLE:
         raise PdfExportError(
             "PDF export needs reportlab. Install it with: pip install reportlab "
-            "(or add it to requirements-optional.txt and install that file)."
+            "(or install the complete requirements.txt file)."
         )
     base = getSampleStyleSheet()
     return {

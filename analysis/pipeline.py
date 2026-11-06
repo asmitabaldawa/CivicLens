@@ -29,6 +29,7 @@ from .emotion import add_emotion_columns, build_emotion_analyzer, summarize_emot
 from .historical import compare_historical
 from .preprocess import clean_text, is_meaningful_text
 from .sentiment import (
+    SentimentResult,
     add_sentiment_columns,
     build_sentiment_analyzer,
     summarize_sentiment,
@@ -37,8 +38,8 @@ from .temporal import analyze_temporal
 from .topics import add_topic_columns, discover_topics, summarize_topics
 
 DEFAULT_CONFIG: dict = {
-    "sentiment_backend": "lexicon",
-    "emotion_backend": "lexicon",
+    "sentiment_backend": "tfidf",
+    "emotion_backend": "emoroBERTa",
     "similarity_method": "tfidf",
     "topic_method": "lda",
     "n_topics": 0,
@@ -59,6 +60,7 @@ DEFAULT_CONFIG: dict = {
     "use_constructiveness_classifier": True,
     "temporal_frequency": "auto",
     "transformer_model": None,
+    "emotion_model": None,
     "historical_texts": None,
     "historical_sentiment": None,
     "historical_name": None,
@@ -94,6 +96,8 @@ _PREDICTED_COLUMNS = (
     "argument_claim",
     "argument_reasons",
     "argument_stance",
+    "argument_entities",
+    "argument_relations",
 )
 
 
@@ -204,16 +208,34 @@ def run_pipeline(
     n_docs = len(texts)
 
     # ------------------------------------------------------------------ sentiment
-    requested_backend = str(cfg.get("sentiment_backend") or "lexicon").lower()
+    requested_backend = str(cfg.get("sentiment_backend") or "tfidf").lower()
     backend = requested_backend
     sentiment_warnings: list[str] = []
+    analyzer = None
+
+    def _try_transformer(name: str) -> bool:
+        nonlocal analyzer, backend
+        try:
+            candidate, extra_warnings = build_sentiment_analyzer(
+                name, transformer_model=cfg.get("transformer_model")
+            )
+            analyzer = candidate
+            backend = name
+            sentiment_warnings.extend(extra_warnings)
+            return True
+        except Exception as exc:
+            sentiment_warnings.append(f"{name} sentiment unavailable ({exc}).")
+            return False
+
     if requested_backend in {"tfidf", "bm25"}:
         if reference_sentiment is None or reference_sentiment.notna().sum() < 6:
-            backend = "lexicon"
             sentiment_warnings.append(
-                f"{requested_backend.upper()} sentiment needs a labelled sentiment column; "
-                "the lexicon baseline was used instead."
+                f"{requested_backend.upper()} sentiment needs a labelled sentiment column "
+                "(at least 6 labelled rows); falling back to a transformer backend."
             )
+            # Try transformer fallbacks in preference order.
+            if not (_try_transformer("roberta") or _try_transformer("distilroberta")):
+                sentiment_warnings.append("Sentiment analysis skipped: no labelled data and no transformer backend available.")
         else:
             labelled_mask = reference_sentiment.notna()
             train_texts = work.loc[labelled_mask, "analysis_text"].tolist()
@@ -227,30 +249,71 @@ def run_pipeline(
                 )
                 sentiment_warnings.extend(extra_warnings)
             except Exception as exc:
-                backend = "lexicon"
                 sentiment_warnings.append(
-                    f"Could not train the {requested_backend.upper()} sentiment model ({exc}); using the lexicon baseline."
+                    f"Could not train the {requested_backend.upper()} sentiment model ({exc}); "
+                    "falling back to a transformer backend."
                 )
-    elif requested_backend == "transformer":
-        try:
-            analyzer, extra_warnings = build_sentiment_analyzer(
-                "transformer", transformer_model=cfg.get("transformer_model")
-            )
-            sentiment_warnings.extend(extra_warnings)
-        except Exception as exc:
-            backend = "lexicon"
-            sentiment_warnings.append(f"Transformer sentiment unavailable ({exc}); using the lexicon baseline.")
+                if not (_try_transformer("roberta") or _try_transformer("distilroberta")):
+                    sentiment_warnings.append("Sentiment analysis skipped: training failed and no transformer backend available.")
+    elif requested_backend in {"roberta", "distilroberta", "distilbert"}:
+        if not _try_transformer(requested_backend):
+            # Fall back to supervised backends if labels are available.
+            if reference_sentiment is not None and reference_sentiment.notna().sum() >= 6:
+                labelled_mask = reference_sentiment.notna()
+                train_texts = work.loc[labelled_mask, "analysis_text"].tolist()
+                train_labels = reference_sentiment[labelled_mask].astype(str).tolist()
+                for fallback in ("tfidf", "bm25"):
+                    try:
+                        analyzer, extra_warnings = build_sentiment_analyzer(
+                            fallback, texts=train_texts, labels=train_labels
+                        )
+                        backend = fallback
+                        sentiment_warnings.extend(extra_warnings)
+                        sentiment_warnings.append(
+                            f"Fell back from {requested_backend} to {fallback} sentiment."
+                        )
+                        break
+                    except Exception as exc:
+                        sentiment_warnings.append(f"{fallback} fallback also unavailable ({exc}).")
+            if analyzer is None:
+                sentiment_warnings.append("Sentiment analysis skipped: transformer backend unavailable and no labelled data.")
     else:
-        backend = "lexicon"
+        sentiment_warnings.append(f"Unknown sentiment backend '{requested_backend}'; defaulting to tfidf.")
+        if reference_sentiment is not None and reference_sentiment.notna().sum() >= 6:
+            labelled_mask = reference_sentiment.notna()
+            train_texts = work.loc[labelled_mask, "analysis_text"].tolist()
+            train_labels = reference_sentiment[labelled_mask].astype(str).tolist()
+            try:
+                analyzer, extra_warnings = build_sentiment_analyzer(
+                    "tfidf", texts=train_texts, labels=train_labels
+                )
+                backend = "tfidf"
+                sentiment_warnings.extend(extra_warnings)
+            except Exception as exc:
+                sentiment_warnings.append(f"tfidf fallback failed ({exc}); trying transformers.")
+                if not (_try_transformer("roberta") or _try_transformer("distilroberta")):
+                    sentiment_warnings.append("Sentiment analysis skipped: no usable backend available.")
+        else:
+            if not (_try_transformer("roberta") or _try_transformer("distilroberta")):
+                sentiment_warnings.append("Sentiment analysis skipped: no labelled data and no transformer backend available.")
 
-    if backend == "lexicon":
-        analyzer, extra_warnings = build_sentiment_analyzer("lexicon")
-        sentiment_warnings.extend(extra_warnings)
+    if analyzer is None:
+        # Create a neutral placeholder result so downstream columns still exist.
+        from analysis.sentiment import SENTIMENT_LABELS
 
-    tick("Analysing sentiment")
-    sentiment = analyzer.predict(texts)
-    if isinstance(analyzer, type(None)):  # pragma: no cover - defensive
-        raise RuntimeError("Sentiment analyzer was not initialised.")
+        n = len(texts)
+        sentiment = SentimentResult(
+            labels=["neutral"] * n,
+            polarity=np.zeros(n),
+            confidence=np.zeros(n),
+            probabilities={label: np.zeros(n) for label in SENTIMENT_LABELS},
+            backend="skipped",
+            warnings=sentiment_warnings,
+        )
+    else:
+        tick("Analysing sentiment")
+        sentiment = analyzer.predict(texts)
+
     work = add_sentiment_columns(work, "analysis_text", sentiment)
     warnings.extend(sentiment_warnings)
     sentiment_summary = summarize_sentiment(sentiment.labels, sentiment.polarity)
@@ -261,13 +324,26 @@ def run_pipeline(
     if cfg.get("enable_emotion"):
         tick("Analysing emotion")
         try:
-            emotion_analyzer, emotion_warnings = build_emotion_analyzer(cfg.get("emotion_backend", "lexicon"))
+            emotion_analyzer, emotion_warnings = build_emotion_analyzer(
+                cfg.get("emotion_backend", "emoroBERTa"),
+                model_name=cfg.get("emotion_model"),
+            )
             emotion = emotion_analyzer.predict(texts)
             work = add_emotion_columns(work, emotion)
             emotion_summary = summarize_emotion(emotion.labels)
             warnings.extend(emotion_warnings)
         except Exception as exc:
-            warnings.append(f"Emotion analysis skipped: {exc}")
+            # Keep the pipeline useful offline while explicitly recording that
+            # the handoff's transformer emotion model was unavailable.
+            warnings.append(f"Transformer emotion unavailable ({exc}); using the transparent fallback.")
+            try:
+                emotion_analyzer, emotion_warnings = build_emotion_analyzer("lexicon")
+                emotion = emotion_analyzer.predict(texts)
+                work = add_emotion_columns(work, emotion)
+                emotion_summary = summarize_emotion(emotion.labels)
+                warnings.extend(emotion_warnings)
+            except Exception as fallback_exc:
+                warnings.append(f"Emotion analysis skipped: {fallback_exc}")
 
     # ------------------------------------------------------------ constructiveness
     constructiveness = None
@@ -409,6 +485,10 @@ def run_pipeline(
                 " | ".join(claim_by_index.get(idx, {}).get("reasons", [])) for idx in range(n_docs)
             ]
             work["argument_stance"] = [claim_by_index.get(idx, {}).get("stance", "") for idx in range(n_docs)]
+            work["argument_entities"] = [claim_by_index.get(idx, {}).get("entities", []) for idx in range(n_docs)]
+            work["argument_relations"] = [
+                claim_by_index.get(idx, {}).get("dependency_relations", []) for idx in range(n_docs)
+            ]
             argument_summary = arguments.summary
             warnings.extend(arguments.warnings)
         except Exception as exc:
