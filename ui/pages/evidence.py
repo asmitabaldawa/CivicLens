@@ -11,7 +11,7 @@ import importlib
 
 import streamlit as st
 
-from ui.components import page_heading
+from ui.components import button_group, page_heading
 from utils.state import get_results
 
 
@@ -41,17 +41,16 @@ def render() -> None:
     if get_results() is None:
         st.info("Load data and run the analysis from **Data Explorer** to populate the evidence views.")
 
-    # A horizontal radio is used as a lightweight tab bar. Unlike rendering
+    # A click-button topbar acts as a lightweight tab bar. Unlike rendering
     # every Streamlit tab in one pass, it renders only the active page, avoiding
     # duplicate widget/chart keys while keeping every view visible beside the
     # others rather than hiding them behind a dropdown.
     labels = list(_VIEWS)
-    selected = st.radio(
-        "Evidence views",
+    selected = button_group(
+        "evidence_dashboard_view",
         labels,
         horizontal=True,
-        key="evidence_dashboard_view",
-        label_visibility="collapsed",
+        label="Evidence views",
     )
     target, description = _VIEWS[selected]
     st.caption(description)

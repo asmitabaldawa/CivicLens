@@ -14,6 +14,7 @@ from llm import (
     make_client,
 )
 from ui.components import (
+    button_group,
     comment_block,
     download_frame,
     empty_state,
@@ -719,12 +720,12 @@ def render() -> None:
 
     st.write("")
     section("AI briefing", "Ask Groq or a local Ollama model to explain the combined evidence.")
-    st.radio(
-        "Provider",
+    button_group(
+        "integrity_report_provider",
         options=list(PROVIDERS),
         format_func=lambda value: PROVIDERS.get(value, value),
-        key="integrity_report_provider",
         horizontal=True,
+        label="Provider",
     )
     _render_provider_panel()
 

@@ -8,7 +8,7 @@ import json
 import streamlit as st
 
 from llm import GroqError, OllamaError, PROVIDERS, make_client
-from ui.components import badge, metric_row, note, page_heading, section
+from ui.components import badge, button_group, metric_row, note, page_heading, section
 from utils.state import (
     DEFAULT_SETTINGS,
     groq_api_key,
@@ -504,12 +504,12 @@ def _render_reporting() -> None:
         "Reporting providers",
         "Optional. The analytics pipeline never depends on a language model, and the deterministic offline report always works.",
     )
-    st.radio(
-        "Default provider",
+    button_group(
+        "report_provider",
         options=list(PROVIDERS),
         format_func=lambda value: PROVIDERS.get(value, value),
-        key="report_provider",
         horizontal=True,
+        label="Default provider",
     )
     st.caption("The Report page opens with this provider selected. You can switch there without changing the default.")
 

@@ -17,6 +17,7 @@ from llm import (
     make_client,
 )
 from ui.components import (
+    button_group,
     download_frame,
     empty_state,
     metric_row,
@@ -442,12 +443,12 @@ def render() -> None:
     st.write("")
 
     section("Reporting provider", "Groq is hosted; Ollama runs on this machine. Both are optional and neither changes the analysis.")
-    st.radio(
-        "Provider",
+    button_group(
+        "report_provider",
         options=list(PROVIDERS),
         format_func=lambda value: PROVIDERS.get(value, value),
-        key="report_provider",
         horizontal=True,
+        label="Provider",
     )
     _render_provider_panel()
 

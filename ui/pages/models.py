@@ -6,7 +6,7 @@ import importlib
 
 import streamlit as st
 
-from ui.components import page_heading
+from ui.components import button_group, page_heading
 
 
 _VIEWS = {
@@ -24,12 +24,11 @@ def render() -> None:
         icon="⚖",
     )
     labels = list(_VIEWS)
-    selected = st.radio(
-        "Model views",
+    selected = button_group(
+        "models_workspace_view",
         labels,
         horizontal=True,
-        key="models_workspace_view",
-        label_visibility="collapsed",
+        label="Model views",
     )
     target, description = _VIEWS[selected]
     st.caption(description)

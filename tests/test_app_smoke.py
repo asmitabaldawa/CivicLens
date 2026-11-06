@@ -40,7 +40,7 @@ def test_every_page_renders_without_results(page):
 def test_sidebar_navigation_and_dialogs():
     at = _app()
 
-    at.button(key="top_nav_Evidence").click()
+    at.selectbox(key="top_menu_Analysis").set_value("overview")
     at.run()
     assert at.session_state["page"] == "overview"
     assert not at.exception
@@ -188,7 +188,7 @@ def test_review_integrity_page_renders(toy_df, toy_profile, toy_results, policy_
     assert any(widget.label == "General consensus" for widget in at.tabs)
     assert any(widget.label == "Bot-spam signals" for widget in at.tabs)
     assert any(widget.label == "Constructive criticism" for widget in at.tabs)
-    assert any(widget.label == "Provider" for widget in at.radio)
+    assert any(b.label in {"Groq API (hosted)", "Ollama (local models)"} for b in at.button)
     assert any("Generate offline evidence briefing" == b.label for b in at.button)
     assert not at.exception
 
@@ -214,9 +214,9 @@ def test_report_page_switches_between_groq_and_ollama(toy_df, toy_profile, toy_r
     assert at.session_state["report_provider"] == "groq"
     assert any(button.label == "Generate Groq report" for button in at.button)
 
-    provider_radios = [widget for widget in at.radio if widget.key == "report_provider"]
-    assert len(provider_radios) == 1
-    provider_radios[0].set_value("ollama")
+    ollama_buttons = [b for b in at.button if b.label == "Ollama (local models)"]
+    assert len(ollama_buttons) == 1
+    ollama_buttons[0].click()
     at.run()
 
     assert at.session_state["report_provider"] == "ollama"
@@ -234,7 +234,7 @@ def test_settings_page_exposes_both_reporting_providers(toy_results):
     at.session_state["page"] = "settings"
     at.run()
 
-    assert any(widget.label == "Default provider" for widget in at.radio)
+    assert any(b.label in {"Groq API (hosted)", "Ollama (local models)"} for b in at.button)
     assert any(widget.label == "Ollama base URL" for widget in at.text_input)
     assert any(button.label == "Discover local models" for button in at.button)
     assert any(button.label == "Test local connection" for button in at.button)

@@ -63,6 +63,69 @@ def sentiment_badge(label: str) -> str:
     return badge(label.title(), kind)
 
 
+def button_group(
+    key: str,
+    options: list[str],
+    *,
+    format_func=None,
+    horizontal: bool = True,
+    label: str | None = None,
+) -> str:
+    """Aesthetic click-button radio group matching the editorial theme.
+
+    Behaves like a horizontal radio but renders each choice as a clickable
+    button. The active choice is filled (accent) while inactive choices stay
+    quiet, so the group reads like a topbar tab strip rather than a form
+    control. Selection lives in session state under ``key`` so the active
+    choice survives reruns. Returns the currently selected option value.
+    """
+    format_func = format_func or (lambda value: value)
+    if key not in st.session_state or st.session_state[key] not in options:
+        st.session_state[key] = options[0]
+
+    selected = st.session_state[key]
+
+    if label:
+        st.markdown(
+            f'<div class="cl-nav-label">{esc(label)}</div>',
+            unsafe_allow_html=True,
+        )
+
+    cls = "cl-button-group-row" if horizontal else "cl-button-group-col"
+    st.markdown(f'<div class="{esc(cls)}">', unsafe_allow_html=True)
+
+    if horizontal:
+        columns = st.columns(len(options), gap="small")
+    else:
+        columns = None
+
+    for index, option in enumerate(options):
+        is_active = option == selected
+        label_text = format_func(option)
+        if horizontal:
+            with columns[index]:
+                if st.button(
+                    label_text,
+                    key=f"{key}_{index}",
+                    type="primary" if is_active else "secondary",
+                    width="stretch",
+                ):
+                    st.session_state[key] = option
+                    st.rerun()
+        else:
+            if st.button(
+                label_text,
+                key=f"{key}_{index}",
+                type="primary" if is_active else "secondary",
+                width="stretch",
+            ):
+                st.session_state[key] = option
+                st.rerun()
+
+    st.markdown("</div>", unsafe_allow_html=True)
+    return selected
+
+
 def note(text: str, kind: str = "info") -> None:
     st.markdown(f'<div class="cl-note {esc(kind)}">{text}</div>', unsafe_allow_html=True)
 

@@ -24,37 +24,79 @@ from utils.theme import inject_css
 # Pages grouped into sections shown as a top bar. Clicking a section opens its
 # first page; each page can expose its own subsections internally.
 _NAV_SECTIONS: list[tuple[str, tuple[str, ...], str]] = [
-    ("Home", ("home", "data"), "Ingest, profile and prepare your data."),
-    ("Analysis", ("evidence",), "Explore every analysis view in one dashboard."),
-    ("Models", ("models",), "Compare models, review integrity and generate reports."),
+    ("Home", ("home",), "Ingest, profile and prepare your data."),
+    (
+        "Analysis",
+        (
+            "evidence",
+            "overview",
+            "topics",
+            "constructiveness",
+            "coordination",
+            "arguments",
+            "policy",
+            "blindspots",
+        ),
+        "Explore every analysis view in one dashboard.",
+    ),
+    (
+        "Models",
+        ("models", "comparison", "review_integrity", "report", "export"),
+        "Compare models, review integrity and generate reports.",
+    ),
     ("Settings", ("settings",), "Configure the application and manage the session."),
 ]
-_SECTION_OF_PAGE = {page: section for section, pages, _ in _NAV_SECTIONS for page in pages}
 _PAGE_LABELS = {key: label for key, label, _ in PAGES}
 _PAGE_ICONS = {key: icon for key, _, icon in PAGES}
 
 
+def _navigate_from_menu(menu_key: str) -> None:
+    """Update the app page after a section dropdown changes."""
+    selected = st.session_state.get(menu_key)
+    if selected in PAGE_TITLES:
+        navigate(selected)
+
+
 def _top_bar() -> None:
-    """Horizontal top navigation bar with brand, section buttons and session
-    controls. Replaces the sidebar navigation list so the sidebar stays lean."""
+    """Reference-style ticker navigation with a dropdown for every section."""
     current = st.session_state.get("page", "home")
-    current_section = _SECTION_OF_PAGE.get(current, "Home")
 
     cols = st.columns(len(_NAV_SECTIONS), gap="small")
     for col, (section_key, pages, desc) in zip(cols, _NAV_SECTIONS):
-        is_active = section_key == current_section
         with col:
-            if st.button(
-                section_key,
-                key=f"top_nav_{section_key}",
-                type="primary" if is_active else "secondary",
-                help=desc,
-                width="stretch",
-            ):
-                navigate(pages[0])
-                st.rerun()
+            st.markdown(
+                f'<div class="cl-top-nav-label">{esc(section_key)}</div>',
+                unsafe_allow_html=True,
+            )
+            active_page = current if current in pages else pages[0]
+            menu_key = f"top_menu_{section_key}"
+            if len(pages) == 1:
+                if st.button(
+                    section_key,
+                    key=f"top_nav_{section_key}",
+                    type="primary" if current == active_page else "secondary",
+                    help=desc,
+                    width="stretch",
+                ):
+                    navigate(active_page)
+                    st.rerun()
+                continue
 
-    st.markdown('</div><div class="cl-top-bar-controls">', unsafe_allow_html=True)
+            # Set an initial value without also passing a widget default. This
+            # avoids Streamlit's warning about a keyed widget having both an
+            # index/default and a Session State value.
+            if menu_key not in st.session_state or st.session_state[menu_key] not in pages:
+                st.session_state[menu_key] = active_page
+            st.selectbox(
+                section_key,
+                options=list(pages),
+                format_func=lambda page: _PAGE_LABELS.get(page, page),
+                key=menu_key,
+                help=desc,
+                label_visibility="collapsed",
+                on_change=_navigate_from_menu,
+                args=(menu_key,),
+            )
 
     c1, c2 = st.columns(2, gap="small")
     with c1:
@@ -68,7 +110,6 @@ def _top_bar() -> None:
             st.session_state["show_reset"] = False
             st.rerun()
 
-    st.markdown("</div></div>", unsafe_allow_html=True)
 
 
 def _sidebar_status() -> None:

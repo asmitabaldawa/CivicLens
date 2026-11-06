@@ -150,7 +150,7 @@ def _render_preview() -> None:
         [
             {"label": "Rows", "value": f"{len(df):,}", "accent": PRIMARY},
             {"label": "Columns", "value": f"{len(df.columns):,}", "accent": ACCENT},
-            {"label": "Duplicate rows", "value": f"{quality.get('duplicate_rows', 0):,}", "sub": "exact matches", "accent": "#B3402F"},
+            {"label": "Duplicate rows", "value": f"{quality.get('duplicate_rows', 0):,}", "accent": "#B3402F"},
             {"label": "Missing cells", "value": f"{quality.get('missing_cells', 0):,}", "accent": "#B3402F"},
         ]
     )
