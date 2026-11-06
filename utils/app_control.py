@@ -32,11 +32,11 @@ def _read_pid() -> int | None:
 
 
 def ensure_pid_file() -> None:
-    """Record this server process so ``scripts/stop_server.py`` can find it.
+    """Record this server process for the in-app Exit control.
 
-    The file is written at startup, not only at shutdown, because the helper's
-    main use case is a server whose browser tab was closed without pressing
-    Exit. Set ``CIVICLENS_DISABLE_PID_FILE=1`` for read-only installs.
+    The file is written at startup, not only at shutdown, because the main use
+    case is a server whose browser tab was closed without pressing Exit. Set
+    ``CIVICLENS_DISABLE_PID_FILE=1`` for read-only installs.
     """
     if os.environ.get("CIVICLENS_DISABLE_PID_FILE") == "1":
         return

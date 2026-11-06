@@ -1,8 +1,8 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import pandas as pd
 
-from evaluation.benchmark import (
+from analysis.benchmark import (
     benchmark_table,
     retrieval_benchmark,
     retrieval_table,
@@ -109,3 +109,4 @@ def test_benchmark_tables_are_rendered_from_results(sample_df):
     assert len(retrieval_frame) == 2
     assert "MRR" in retrieval_frame.columns
     assert retrieval_table({"ok": False}).empty
+

@@ -14,6 +14,8 @@ from utils.data_loader import load_sample_frame, load_sample_policy
 from utils.profiler import DatasetProfile, profile_dataframe
 
 PAGES: list[tuple[str, str, str]] = [
+    ("evidence", "Analysis", "◉"),
+    ("models", "Models", "⚖"),
     ("home", "Home", "⌂"),
     ("data", "Data & profile", "▤"),
     ("overview", "Sentiment & emotion", "◔"),

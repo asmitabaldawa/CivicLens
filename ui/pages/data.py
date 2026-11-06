@@ -49,12 +49,29 @@ _ROLE_LABELS = {
 
 
 def _signature(uploaded) -> str:
-    data = uploaded.getvalue() if hasattr(uploaded, "getvalue") else b""
-    return hashlib.md5(data[:200_000] + str(getattr(uploaded, "name", "")).encode()).hexdigest()
+    """Return a stable signature for one upload or a group of uploads."""
+    items = uploaded if isinstance(uploaded, (list, tuple)) else [uploaded]
+    digest = hashlib.md5()
+    for item in items:
+        data = item.getvalue() if hasattr(item, "getvalue") else b""
+        digest.update(data[:200_000])
+        digest.update(str(getattr(item, "name", "")).encode())
+    return digest.hexdigest()
 
 
 def _frame_from_upload(uploaded) -> pd.DataFrame:
-    return read_uploaded_file(uploaded)
+    items = uploaded if isinstance(uploaded, (list, tuple)) else [uploaded]
+    frames = []
+    for item in items:
+        frame = read_uploaded_file(item)
+        if frame is None or frame.empty:
+            continue
+        frame = frame.copy()
+        frame["source_file"] = getattr(item, "name", "uploaded")
+        frames.append(frame)
+    if not frames:
+        return pd.DataFrame()
+    return pd.concat(frames, ignore_index=True, sort=False)
 
 
 def _extract_text_document(uploaded) -> str:
@@ -72,12 +89,14 @@ def _extract_text_document(uploaded) -> str:
 def _render_upload() -> None:
     section("Upload feedback", "Any tabular or text source. The profiler adapts to the columns you provide.")
     uploaded = st.file_uploader(
-        "Drop a feedback file",
+        "Drop feedback files",
         type=["csv", "tsv", "xlsx", "xls", "xlsm", "json", "jsonl", "ndjson", "txt", "md", "markdown", "pdf"],
         key="feedback_uploader",
-        help="CSV, Excel, JSON, JSONL, TXT, Markdown or PDF. One row per comment is ideal.",
+        accept_multiple_files=True,
+        help="CSV, Excel, JSON, JSONL, TXT, Markdown or PDF. Multiple files are merged by column name.",
     )
-    if uploaded is not None:
+    if uploaded:
+        upload_names = ", ".join(item.name for item in uploaded)
         signature = _signature(uploaded)
         if st.session_state.get("last_upload_signature") != signature:
             try:
@@ -85,14 +104,15 @@ def _render_upload() -> None:
                 if frame is None or len(frame) == 0:
                     raise ValueError("The file contained no readable rows.")
                 st.session_state["last_upload_signature"] = signature
-                set_dataset(frame, uploaded.name, {"kind": "upload"})
+                dataset_name = upload_names if len(uploaded) > 1 else uploaded[0].name
+                set_dataset(frame, dataset_name, {"kind": "upload", "files": [item.name for item in uploaded]})
                 st.session_state["toast"] = (
-                    f"Loaded {len(frame):,} rows from {uploaded.name}. Check the detected schema.",
+                    f"Loaded {len(frame):,} rows from {upload_names}. Check the detected schema.",
                     "success",
                 )
                 st.rerun()
             except Exception as exc:
-                st.error(f"Could not read **{uploaded.name}**: {exc}")
+                st.error(f"Could not read **{upload_names}**: {exc}")
                 st.session_state["last_upload_signature"] = signature
 
     left, right = st.columns([1, 1])

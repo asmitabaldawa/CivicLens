@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from analysis.constructiveness import load_bundled_classifier
+from analysis.constructiveness import ConstructivenessClassifier, load_bundled_classifier
 from ui.components import (
     comment_block,
     constructiveness_histogram,
@@ -174,6 +174,57 @@ def _render_calibration(result) -> None:
     )
 
 
+def _render_annotation(df: pd.DataFrame) -> None:
+    """Human annotation and local supervised training from Project 1."""
+    section(
+        "Human annotation and supervised training",
+        "Annotate a sample, train a TF-IDF classifier, then inspect predictions without changing the original pipeline results.",
+    )
+    size = st.number_input("Annotation sample size", min_value=10, max_value=500, value=30, step=10, key="annotation_size")
+    if st.button("Create annotation sheet", key="create_annotation_sheet"):
+        sample = df.sample(n=min(int(size), len(df)), random_state=42).copy()
+        sample["label"] = ""
+        st.session_state["construct_annotation"] = sample[["_row_id", "analysis_text", "label"]]
+    annotation = st.session_state.get("construct_annotation")
+    if annotation is None:
+        st.caption("Create a sheet, label examples as constructive or low-information, and train when both classes have enough examples.")
+        return
+    edited = st.data_editor(
+        annotation,
+        column_config={"label": st.column_config.SelectboxColumn("label", options=["constructive", "low-information"])},
+        disabled=["_row_id", "analysis_text"],
+        hide_index=True,
+        width="stretch",
+        key="construct_annotation_editor",
+    )
+    st.session_state["construct_annotation"] = edited
+    labelled = edited[edited["label"].isin(["constructive", "low-information"])]
+    counts = labelled["label"].value_counts()
+    st.caption(f"Labelled: {len(labelled):,} · constructive: {int(counts.get('constructive', 0))} · low-information: {int(counts.get('low-information', 0))}")
+    if st.button("Train supervised classifier", key="train_constructiveness_classifier"):
+        if len(labelled) < 20 or counts.min() < 5:
+            st.warning("Label at least 20 comments, including at least 5 from each class.")
+        else:
+            model = ConstructivenessClassifier().fit(labelled["analysis_text"].tolist(), labelled["label"].tolist())
+            st.session_state["annotated_constructiveness_model"] = model
+            st.session_state["annotated_constructiveness_report"] = model.calibration
+            st.success("Classifier trained from the annotated sample.")
+    model = st.session_state.get("annotated_constructiveness_model")
+    if model is not None and st.button("Predict with trained classifier", key="predict_constructiveness_classifier"):
+        probabilities = model.predict_proba(df["analysis_text"].astype(str).tolist())
+        predicted = np.where(probabilities >= 0.5, "constructive", "low-information")
+        output = df[["_row_id", "analysis_text"]].copy()
+        output["trained_label"] = predicted
+        output["trained_constructiveness_probability"] = np.round(probabilities, 3)
+        st.session_state["annotated_constructiveness_predictions"] = output
+    if st.session_state.get("annotated_constructiveness_report"):
+        st.json(st.session_state["annotated_constructiveness_report"])
+    predictions = st.session_state.get("annotated_constructiveness_predictions")
+    if predictions is not None:
+        st.dataframe(predictions.head(200), width="stretch", height=300)
+        download_frame(predictions, "civiclens_supervised_constructiveness.csv", "Download supervised predictions", key="download_supervised_constructiveness")
+
+
 def render() -> None:
     results = get_results()
     if results is None:
@@ -210,10 +261,12 @@ def render() -> None:
         ]
     )
     st.write("")
-    tab_overview, tab_explore, tab_calibration = st.tabs(["Overview", "Explore", "Calibration"])
+    tab_overview, tab_explore, tab_calibration, tab_annotation = st.tabs(["Overview", "Explore", "Calibration", "Human annotation"])
     with tab_overview:
         _render_overview(df, result, constructive)
     with tab_explore:
         _render_explore(df, result)
     with tab_calibration:
         _render_calibration(result)
+    with tab_annotation:
+        _render_annotation(df)

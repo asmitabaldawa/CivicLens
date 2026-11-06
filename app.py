@@ -1,13 +1,3 @@
-"""CivicLens application shell.
-
-Run with:
-    streamlit run app.py
-
-The analytical pipeline is local and deterministic. Groq or a local Ollama
-model is only used by the reporting page, and only after structured evidence
-has been produced.
-"""
-
 from __future__ import annotations
 
 import importlib
@@ -17,7 +7,6 @@ import streamlit as st
 
 from ui.components import esc, monitor_analysis_job, section
 from utils.app_control import ensure_pid_file, request_shutdown, reset_session
-from utils.config import get_config
 from utils.logging import setup_logging
 from utils.state import (
     PAGE_TITLES,
@@ -35,10 +24,10 @@ from utils.theme import inject_css
 # Pages grouped into sections shown as a top bar. Clicking a section opens its
 # first page; each page can expose its own subsections internally.
 _NAV_SECTIONS: list[tuple[str, tuple[str, ...], str]] = [
-    ("Workspace", ("home", "data"), "Ingest, profile and prepare your data."),
-    ("Evidence", ("overview", "topics", "constructiveness", "coordination", "policy", "arguments", "blindspots"), "Explore what the analysis surfaced."),
-    ("Synthesis", ("comparison", "review_integrity", "report"), "Compare, review integrity and generate reports."),
-    ("System", ("settings",), "Configure the application and manage the session."),
+    ("Home", ("home", "data"), "Ingest, profile and prepare your data."),
+    ("Analysis", ("evidence",), "Explore every analysis view in one dashboard."),
+    ("Models", ("models",), "Compare models, review integrity and generate reports."),
+    ("Settings", ("settings",), "Configure the application and manage the session."),
 ]
 _SECTION_OF_PAGE = {page: section for section, pages, _ in _NAV_SECTIONS for page in pages}
 _PAGE_LABELS = {key: label for key, label, _ in PAGES}
@@ -49,20 +38,7 @@ def _top_bar() -> None:
     """Horizontal top navigation bar with brand, section buttons and session
     controls. Replaces the sidebar navigation list so the sidebar stays lean."""
     current = st.session_state.get("page", "home")
-    current_section = _SECTION_OF_PAGE.get(current, "Workspace")
-
-    st.markdown(
-        """<div class="cl-top-bar">
-<div class="cl-top-bar-brand">
-  <div class="cl-top-bar-logo">CL</div>
-  <div>
-    <div class="cl-top-bar-name">CivicLens</div>
-    <div class="cl-top-bar-tag">Feedback intelligence</div>
-  </div>
-</div>
-<div class="cl-top-bar-nav">""",
-        unsafe_allow_html=True,
-    )
+    current_section = _SECTION_OF_PAGE.get(current, "Home")
 
     cols = st.columns(len(_NAV_SECTIONS), gap="small")
     for col, (section_key, pages, desc) in zip(cols, _NAV_SECTIONS):
@@ -241,7 +217,6 @@ def _dialogs() -> None:
 
 def main() -> None:
     setup_logging()
-    cfg = get_config()
     st.set_page_config(
         page_title="CivicLens · Feedback Intelligence",
         page_icon="🏛️",

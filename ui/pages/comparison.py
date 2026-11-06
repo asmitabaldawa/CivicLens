@@ -1,4 +1,4 @@
-"""TF-IDF vs Okapi BM25 comparison."""
+﻿"""TF-IDF vs Okapi BM25 comparison."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from evaluation.benchmark import (
+from analysis.benchmark import (
     benchmark_table,
     retrieval_benchmark,
     retrieval_table,
@@ -37,7 +37,7 @@ def _confusion(matrix, labels: list[str], title: str) -> go.Figure:
             colorscale=INK_SCALE,
             text=data,
             texttemplate="%{text}",
-            hovertemplate="True %{y} → predicted %{x}: %{z}<extra></extra>",
+            hovertemplate="True %{y} â†’ predicted %{x}: %{z}<extra></extra>",
             colorbar=dict(title="Count", thickness=8),
         )
     )
@@ -73,10 +73,10 @@ def _render_classification(bench: dict) -> None:
         st.error(bench.get("error", "Benchmark did not produce results."))
         return
     gap = bench.get("f1_gap_bm25_minus_tfidf", 0)
-    winner = bench.get("winner_f1", "—")
+    winner = bench.get("winner_f1", "â€”")
     metric_row(
         [
-            {"label": "Winner on macro F1", "value": str(winner), "sub": f"gap {gap:+.3f} (BM25 − TF-IDF)", "accent": PRIMARY},
+            {"label": "Winner on macro F1", "value": str(winner), "sub": f"gap {gap:+.3f} (BM25 âˆ’ TF-IDF)", "accent": PRIMARY},
             {"label": "Rows used", "value": f"{bench.get('n_total', 0):,}", "sub": f"{bench.get('n_train', 0)} train / {bench.get('n_test', 0)} test", "accent": "#C46A2A"},
             {"label": "Label source", "value": str(bench.get("label_source", "")), "sub": "targets for the comparison", "accent": "#B3402F"},
             {"label": "Random seed", "value": "42", "sub": "same split for both", "accent": MUTED},
@@ -155,14 +155,15 @@ def _render_retrieval(bench: dict) -> None:
     long = pd.DataFrame(long_rows)
     fig = go.Figure()
     for retriever, subset in long.groupby("Retriever"):
+        scores = pd.to_numeric(subset["Score"], errors="coerce").fillna(0.0)
         fig.add_trace(
             go.Bar(
                 name=str(retriever),
                 x=subset["Metric"],
-                y=subset["Score"],
+                y=scores,
                 marker=dict(color=PRIMARY if "BM25" in str(retriever) else MUTED),
                 textfont=dict(size=10, color=MUTED),
-                text=[f"{value:.2f}" for value in subset["Score"]],
+                text=[f"{float(value):.2f}" for value in scores],
                 textposition="outside",
                 hovertemplate="%{x}: %{y:.3f}<extra></extra>",
             )
@@ -201,14 +202,14 @@ def render() -> None:
     page_heading(
         "TF-IDF vs Best Match 25",
         "A like-for-like comparison: identical logistic-regression heads and splits, with only the document representation changed.",
-        icon="⚖",
+        icon="âš–",
     )
     c1, c2 = st.columns(2)
     with c1:
         st.markdown(
             f"""<div class="cl-card" style="min-height:154px">
 <div class="cl-metric-label">TF-IDF baseline</div>
-<div style="font-weight:500;font-size:1rem;margin:6px 0 7px 0;letter-spacing:-0.01em">Term frequency × inverse document frequency</div>
+<div style="font-weight:500;font-size:1rem;margin:6px 0 7px 0;letter-spacing:-0.01em">Term frequency Ã— inverse document frequency</div>
 <div style="color:{MUTED};font-size:0.8rem;line-height:1.6">Rewards terms that are frequent in one comment but rare across the corpus. Cosine-normalised. The standard, strong text baseline.</div>
 </div>""",
             unsafe_allow_html=True,
@@ -240,7 +241,7 @@ def render() -> None:
     with tab_sentiment:
         if labels_available or use_weak:
             if st.button("Run the sentiment benchmark", type="primary", key="run_sentiment_benchmark"):
-                with st.spinner("Training both representations on the same split…"):
+                with st.spinner("Training both representations on the same splitâ€¦"):
                     try:
                         if labels_available:
                             texts = df["analysis_text"].astype(str).tolist()
@@ -267,7 +268,7 @@ def render() -> None:
             empty_state(
                 "No labels for a supervised comparison",
                 "Add a sentiment-label column to the dataset, or enable the weak-label demonstration above.",
-                icon="⚖",
+                icon="âš–",
             )
 
     with tab_retrieval:
@@ -276,7 +277,7 @@ def render() -> None:
             "This is a synthetic robustness proxy for lexical retrieval, not a human relevance benchmark."
         )
         if st.button("Run the retrieval benchmark", type="primary", key="run_retrieval_benchmark"):
-            with st.spinner("Building both retrievers and scoring partial queries…"):
+            with st.spinner("Building both retrievers and scoring partial queriesâ€¦"):
                 try:
                     st.session_state["bench_retrieval"] = retrieval_benchmark(
                         df["analysis_text"].astype(str).tolist()
@@ -297,3 +298,4 @@ def render() -> None:
         "vocabulary and domain; the point is to measure that on your data rather than assume one is better.",
         "warn",
     )
+

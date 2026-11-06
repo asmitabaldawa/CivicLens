@@ -7,6 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from analysis.sentiment import build_sentiment_analyzer
 from ui.components import (
     comment_block,
     download_frame,
@@ -21,6 +22,7 @@ from ui.components import (
     sentiment_donut,
 )
 from utils.state import get_results
+from utils.profiler import normalize_sentiment_labels
 from utils.theme import INK_SCALE, MUTED, PRIMARY, SENTIMENT_COLORS, apply_plotly_theme
 
 
@@ -204,7 +206,76 @@ def _render_explorer(df: pd.DataFrame, profile) -> None:
             comment_block(row.get("analysis_text", ""), meta, accent=accent, max_chars=500)
 
 
-def render() -> None:
+def _render_model_comparison(df: pd.DataFrame, profile) -> None:
+    """Run Project 1's side-by-side sentiment model comparison on demand."""
+    section(
+        "Sentiment model comparison",
+        "Compare transparent lexicon, trained TF-IDF/BM25, and optional transformer predictions without replacing the saved analysis.",
+    )
+    options = ["lexicon", "tfidf", "bm25", "transformer"]
+    selected = st.multiselect(
+        "Models to compare",
+        options,
+        default=["lexicon", "tfidf", "bm25"],
+        format_func=lambda value: {
+            "lexicon": "Lexicon baseline",
+            "tfidf": "TF-IDF + Logistic Regression",
+            "bm25": "BM25 + Logistic Regression",
+            "transformer": "Transformer (optional)",
+        }[value],
+        key="overview_model_comparison_models",
+    )
+    label_col = getattr(profile, "sentiment_label_col", None) if profile else None
+    labels = None
+    train_texts = None
+    train_labels = None
+    if label_col and label_col in df.columns:
+        labels = normalize_sentiment_labels(df[label_col])
+        mask = labels.notna() & df["analysis_text"].notna()
+        train_texts = df.loc[mask, "analysis_text"].astype(str).tolist()
+        train_labels = labels.loc[mask].astype(str).tolist()
+        st.caption(f"Evaluation and supervised models use `{label_col}` ({len(train_labels):,} usable labels).")
+    else:
+        st.caption("No labelled sentiment column was detected. TF-IDF/BM25 and accuracy evaluation require labels.")
+
+    if not selected or not st.button("Run model comparison", type="primary", key="run_overview_model_comparison"):
+        return
+
+    rows = []
+    predictions = {}
+    for backend in selected:
+        try:
+            if backend in {"tfidf", "bm25"} and not train_texts:
+                raise ValueError("needs a labelled sentiment column")
+            analyzer, warnings = build_sentiment_analyzer(
+                backend,
+                texts=train_texts if backend in {"tfidf", "bm25"} else None,
+                labels=train_labels if backend in {"tfidf", "bm25"} else None,
+                transformer_model=(st.session_state.get("settings") or {}).get("transformer_model"),
+            )
+            result = analyzer.predict(df["analysis_text"].astype(str).tolist())
+            predictions[backend] = result.labels
+            row = {"model": backend, "status": "ok", "positive": result.labels.count("positive"),
+                   "neutral": result.labels.count("neutral"), "negative": result.labels.count("negative"),
+                   "mean_confidence": round(float(np.mean(result.confidence)), 3)}
+            if labels is not None:
+                valid = labels.notna().to_numpy()
+                row["label_accuracy"] = round(float(np.mean(np.asarray(result.labels)[valid] == labels.to_numpy()[valid])), 3)
+            rows.append(row)
+            for warning in warnings:
+                st.caption(f"{backend}: {warning}")
+        except Exception as exc:
+            rows.append({"model": backend, "status": f"unavailable: {exc}"})
+
+    if rows:
+        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+    if len(predictions) >= 2:
+        comparison = pd.DataFrame(predictions)
+        st.caption("Prediction agreement across models")
+        st.dataframe(comparison.value_counts().reset_index(name="comments").head(20), width="stretch", hide_index=True)
+
+
+def render(focus: str | None = None) -> None:
     results = get_results()
     if results is None:
         from ui.components import require_results
@@ -265,12 +336,13 @@ def render() -> None:
         ]
     )
     st.write("")
-    tab_sentiment, tab_emotion, tab_explore = st.tabs(["Sentiment", "Emotion", "Comment explorer"])
-    with tab_sentiment:
+    if focus in (None, "sentiment"):
         _render_sentiment(df, summary, profile)
-    with tab_emotion:
+    if focus in (None, "emotion"):
         _render_emotion(df, summary)
-    with tab_explore:
+    if focus in (None, "models"):
+        _render_model_comparison(df, profile)
+    if focus in (None, "explorer"):
         _render_explorer(df, profile)
 
     warnings = results.get("warnings") or []
