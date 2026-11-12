@@ -65,13 +65,6 @@ def render() -> None:
         "Surface low-frequency themes that are specific and evidence-rich, so a frequency ranking does not get the final word.",
         icon="◈",
     )
-    note(
-        "<strong>The score prioritises review; it does not establish importance.</strong> "
-        f"The construct shown here is <code>{blindspots.formula if blindspots else 'PBS = N × A × S × I'}</code>. "
-        "Rarity, novelty, specificity and a potential-impact proxy are multiplied, then ranked. "
-        "This is not representation analysis and makes no claim about people who did not submit feedback.",
-        "warn",
-    )
     st.write("")
     if blindspots is None:
         empty_state("Blind-spot scoring was not run", "Enable it under Settings and re-run the analysis.", icon="◈")

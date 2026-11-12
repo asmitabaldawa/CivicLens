@@ -14,8 +14,8 @@ from utils.data_loader import load_sample_frame, load_sample_policy
 from utils.profiler import DatasetProfile, profile_dataframe
 
 PAGES: list[tuple[str, str, str]] = [
+    ("workspace", "The workspace", "⌂"),
     ("evidence", "Analysis", "◉"),
-    ("models", "Models", "⚖"),
     ("home", "Home", "⌂"),
     ("data", "Data & profile", "▤"),
     ("overview", "Sentiment & emotion", "◔"),
@@ -25,7 +25,6 @@ PAGES: list[tuple[str, str, str]] = [
     ("policy", "Policy clause map", "§"),
     ("arguments", "Arguments", "⇄"),
     ("blindspots", "Blind spots", "◈"),
-    ("comparison", "TF-IDF vs BM25", "⚖"),
     ("review_integrity", "Review integrity", "🛡"),
     ("report", "Report", "✦"),
     ("settings", "Settings", "⚙"),

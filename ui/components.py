@@ -41,16 +41,10 @@ def page_heading(title: str, subtitle: str | None = None, icon: str | None = Non
     # Icons are accepted for call-site compatibility but not rendered: the
     # masthead is typographic and intentionally free of decoration.
     st.markdown(f"## {title}")
-    if subtitle:
-        st.markdown(
-            f"<p style='color:{MUTED}; margin:-4px 0 4px 0; max-width:900px; font-size:0.92rem;'>{esc(subtitle)}</p>",
-            unsafe_allow_html=True,
-        )
 
 
 def section(title: str, caption: str | None = None) -> None:
-    right = f"<span>{esc(caption)}</span>" if caption else ""
-    st.markdown(f'<div class="cl-section"><h3>{esc(title)}</h3>{right}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="cl-section"><h3>{esc(title)}</h3></div>', unsafe_allow_html=True)
 
 
 def badge(text: str, kind: str = "info") -> str:
@@ -231,9 +225,11 @@ def sentiment_donut(counts: dict | None, *, height: int = 300) -> go.Figure:
             hole=0.64,
             marker=dict(colors=[SENTIMENT_COLORS[label] for label in labels], line=dict(color="white", width=2)),
             textinfo="percent",
-            textfont=dict(size=10, color=MUTED),
+            textposition="outside",
+            textfont=dict(size=11, color="#000000", family="IBM Plex Mono, ui-monospace, monospace"),
             hovertemplate="%{label}: %{value} comments (%{percent})<extra></extra>",
             sort=False,
+            automargin=True,
         )
     )
     total = sum(values)
@@ -242,7 +238,12 @@ def sentiment_donut(counts: dict | None, *, height: int = 300) -> go.Figure:
         showarrow=False,
         font=dict(size=22, color=INK),
     )
-    return apply_plotly_theme(fig, height=height, showlegend=True)
+    fig = apply_plotly_theme(fig, height=height, showlegend=True)
+    fig.update_layout(
+        margin=dict(l=38, r=38, t=24, b=24),
+        uniformtext=dict(minsize=10, mode="hide"),
+    )
+    return fig
 
 
 def emotion_bar(counts: dict | None, *, height: int = 310) -> go.Figure:

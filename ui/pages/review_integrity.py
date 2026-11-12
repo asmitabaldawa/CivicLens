@@ -198,9 +198,6 @@ def _discover_models() -> None:
             st.rerun()
         except _PROVIDER_ERRORS as exc:
             st.error(exc.user_message())
-            if exc.detail:
-                with st.expander("Technical detail"):
-                    st.code(exc.detail)
         except Exception as exc:
             st.error(f"Could not discover models: {type(exc).__name__}: {exc}")
 
@@ -217,9 +214,6 @@ def _test_connection() -> None:
             )
         except _PROVIDER_ERRORS as exc:
             st.error(exc.user_message())
-            if exc.detail:
-                with st.expander(f"Technical detail from {name}"):
-                    st.code(exc.detail[:3000])
         except Exception as exc:
             st.error(f"Connection test failed: {type(exc).__name__}: {exc}")
 
@@ -304,14 +298,7 @@ def _generate(question: str) -> None:
         st.rerun()
     except _PROVIDER_ERRORS as exc:
         st.error(exc.user_message())
-        if exc.detail:
-            with st.expander(f"Technical detail from {name}", expanded=False):
-                st.code(exc.detail[:3000])
-        note(
-            "No briefing was stored. You can retry, switch the provider or model, or generate the deterministic "
-            "offline briefing.",
-            "warn",
-        )
+        note("No briefing was stored. Try again or use the offline briefing.", "warn")
     except Exception as exc:
         st.error(f"{name} briefing failed: {type(exc).__name__}: {exc}")
 
@@ -366,10 +353,7 @@ def _offline_briefing(results: dict, df: pd.DataFrame, spam_clusters: list[dict]
             )
     else:
         lines.append("- No cluster met the heuristic for a likely coordinated negative campaign.")
-    lines.append(
-        "Similarity is not proof of automation or bad intent; clusters can also reflect templates, "
-        "shared talking points or copy-pasted guidance. Treat them as leads for human review."
-    )
+    lines.append("Similar wording is a prompt to look closer.")
     lines.append("")
 
     lines.append("## Constructive criticism")
@@ -382,10 +366,6 @@ def _offline_briefing(results: dict, df: pd.DataFrame, spam_clusters: list[dict]
         "these contain reasons, alternatives or trade-offs and are worth acting on."
     )
     lines.append("")
-    lines.append(
-        "Treat all findings as review aids. Similarity is not proof of coordination, rare concerns are not "
-        "automatically important, and the model briefing (if used) is a draft to verify against the dashboard."
-    )
     return "\n".join(lines)
 
 
@@ -507,14 +487,23 @@ def render() -> None:
                     x=values,
                     y=labels,
                     orientation="h",
-                    marker=dict(color=[SENTIMENT_COLORS[l] for l in ("positive", "neutral", "negative")]),
+                    marker=dict(color="#000000"),
                     text=[f"{v:.1f}%" for v in values],
                     textposition="outside",
-                    textfont=dict(size=10, color=MUTED),
+                    textfont=dict(size=14, color="#000000", family="Arial, sans-serif"),
+                    cliponaxis=False,
                     hovertemplate="%{y}: %{x:.1f}%<extra></extra>",
                 )
             )
-            fig.update_layout(xaxis_title="Share of comments (%)", yaxis_title="")
+            fig.update_layout(
+                font=dict(family="Arial, sans-serif", color="#000000", size=13),
+                xaxis_title="Share of comments (%)",
+                yaxis_title="",
+                xaxis=dict(range=[0, 118], tickfont=dict(size=13, color="#000000"), title_font=dict(size=13, color="#000000")),
+                yaxis=dict(tickfont=dict(size=14, color="#000000"), categoryorder="array", categoryarray=labels),
+                bargap=0.38,
+                margin=dict(l=18, r=72, t=22, b=48),
+            )
             apply_plotly_theme(fig, height=300)
             st.plotly_chart(
                 fig,
@@ -525,18 +514,14 @@ def render() -> None:
         with right:
             section("What the numbers mean")
             st.markdown(
-                f"- **Dominant sentiment:** {dominant} — this is the overall tone of the feedback, not a verdict on the product."
+                f"- **Overall tone:** {dominant}."
             )
             st.markdown(
-                f"- **Mean polarity:** {mean_polarity:+.2f} — values below 0 lean negative; the further from zero, the stronger the consensus."
+                f"- **Tone balance:** {mean_polarity:+.2f}."
             )
             st.markdown(
                 f"- **Negative comments:** {counts.get('negative', 0)} ({percentages.get('negative', 0):.1f}%). "
-                "A high negative share may reflect a real issue, a rating-tanking campaign, or both — investigate before concluding."
-            )
-            note(
-                "Sentiment is not policy preference and not ground truth. Read representative comments before drawing a conclusion.",
-                "info",
+                "Read them before deciding what needs attention."
             )
 
     with tab_spam:
@@ -544,11 +529,7 @@ def render() -> None:
         if not coordination_result or not clusters:
             note("No similarity clusters were found. Enable similarity signals under Settings and re-run the analysis.", "info")
         else:
-            st.markdown(
-                "Clusters below met the heuristic for a likely coordinated negative campaign: predominantly negative, "
-                "tightly concentrated in time, and driven by relatively few distinct authors. This is a review aid, "
-                "not proof of automation or bad intent."
-            )
+            st.markdown("These groups contain unusually similar comments.")
             if spam_clusters:
                 overview = pd.DataFrame(
                     [
@@ -760,8 +741,3 @@ def render() -> None:
         section("Review integrity briefing", f"{meta.get('backend', '')}")
         _render_briefing(briefing, meta)
 
-    note(
-        "Language models can make mistakes. Treat generated prose as a draft explanation of the evidence, not as a "
-        "new source of facts. Every number should be checkable against the dashboard pages.",
-        "warn",
-    )

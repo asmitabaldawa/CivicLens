@@ -794,7 +794,7 @@ p, li, label, [data-testid="stMarkdownContainer"] p,
   margin: 2px 0 7px;
   text-transform: uppercase;
 }
-.cl-top-nav-label::before { content: "●"; color: var(--cl-accent); margin-right: 6px; font-size: 8px; }
+.cl-top-nav-label::before { content: ""; margin-right: 0; }
 .cl-top-nav-label + [data-testid="stButton"] > button {
   border-radius: 0 !important;
   border: 0 !important;
@@ -1019,8 +1019,102 @@ button[data-testid="stBaseButton-primary"]:hover,
   background: transparent !important;
   color: var(--cl-ink) !important;
   font-family: var(--cl-serif-display) !important;
-  font-size: 1.2rem !important;
+  font-size: 0.92rem !important;
   padding-left: 0 !important;
+  min-height: 2rem !important;
+}
+
+/* Compact public navigation and quiet footer actions. */
+[data-testid="stHorizontalBlock"] .stButton > button {
+  min-height: 2rem !important;
+  padding: .2rem .45rem !important;
+  font-size: .78rem !important;
+}
+.cl-footer-rule { border-top: 1px solid var(--cl-border); margin: 2rem 0 .45rem; }
+.cl-footer-rule ~ [data-testid="stHorizontalBlock"] .stButton > button {
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--cl-muted) !important;
+  box-shadow: none !important;
+  font-size: .76rem !important;
+}
+.cl-footer-rule ~ [data-testid="stHorizontalBlock"] .stButton > button:hover {
+  color: var(--cl-accent) !important;
+}
+
+/* Keep the public top bar on one visual system. */
+.st-key-topbar [data-testid="stHorizontalBlock"] {
+  align-items: end !important;
+  gap: .45rem !important;
+}
+.st-key-topbar [data-testid="stButton"] > button {
+  width: 100% !important;
+  height: 2.25rem !important;
+  min-height: 2.25rem !important;
+  max-height: 2.25rem !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: .25rem .45rem !important;
+  border: 1px solid var(--cl-ink) !important;
+  border-radius: 0 !important;
+  background: var(--cl-surface) !important;
+  color: #000000 !important;
+  font: 11px/1 var(--cl-mono) !important;
+  letter-spacing: .04em !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+}
+.st-key-topbar [data-testid="stButton"] > button:hover,
+.st-key-topbar [data-testid="stButton"] > button:focus {
+  background: var(--cl-ink) !important;
+  color: var(--cl-canvas) !important;
+  border-color: var(--cl-ink) !important;
+}
+.st-key-topbar [data-testid="stSelectbox"] {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  min-height: 2.25rem !important;
+  max-height: 2.25rem !important;
+}
+.st-key-topbar [data-testid="stSelectbox"] [data-baseweb="select"] > div {
+  height: 2.25rem !important;
+  min-height: 2.25rem !important;
+  max-height: 2.25rem !important;
+  padding: 0 .45rem !important;
+  border: 1px solid var(--cl-ink) !important;
+  background: var(--cl-surface) !important;
+  color: #000000 !important;
+  font: 11px/1 var(--cl-mono) !important;
+  letter-spacing: .04em !important;
+}
+.st-key-topbar [data-testid="stSelectbox"] [data-baseweb="select"] {
+  width: 100% !important;
+}
+.st-key-topbar [data-testid="stSelectbox"] [data-baseweb="select"] span,
+.st-key-topbar [data-testid="stSelectbox"] [data-baseweb="select"] p,
+.st-key-topbar [data-testid="stSelectbox"] svg { color: #000000 !important; }
+.st-key-topbar [data-testid="stSelectbox"] > div { padding: 0 !important; margin: 0 !important; }
+.st-key-topbar [data-testid="stHorizontalBlock"] > div:nth-child(5) .stButton > button,
+.st-key-topbar [data-testid="stHorizontalBlock"] > div:nth-child(6) .stButton > button {
+  width: 2.25rem !important;
+  min-width: 2.25rem !important;
+  padding: .25rem 0 !important;
+  font-size: 1.05rem !important;
+  letter-spacing: 0 !important;
+}
+.st-key-topbar [data-testid="stHorizontalBlock"] > div:nth-child(6) .stButton > button {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border-color: #000000 !important;
+  border-radius: 4px !important;
+}
+.st-key-topbar [data-testid="stHorizontalBlock"] > div:nth-child(6) .stButton > button:hover,
+.st-key-topbar [data-testid="stHorizontalBlock"] > div:nth-child(6) .stButton > button:focus {
+  background: var(--cl-accent) !important;
+  color: #ffffff !important;
+  border-color: var(--cl-accent) !important;
 }
 [data-testid="stSelectbox"] [data-baseweb="select"] > div:hover,
 [data-testid="stSelectbox"] [data-baseweb="select"] > div:focus-within {

@@ -337,9 +337,6 @@ def _discover_models(provider: str) -> None:
             st.rerun()
         except _REPORT_PROVIDER_ERRORS as exc:
             st.error(exc.user_message())
-            if exc.detail:
-                with st.expander(f"Technical detail from {name}"):
-                    st.code(exc.detail[:3_000])
         except Exception as exc:
             st.error(f"Could not discover models: {type(exc).__name__}: {exc}")
 
@@ -355,9 +352,6 @@ def _test_connection(provider: str) -> None:
             )
         except _REPORT_PROVIDER_ERRORS as exc:
             st.error(exc.user_message())
-            if exc.detail:
-                with st.expander(f"Technical detail from {name}"):
-                    st.code(exc.detail[:3_000])
         except Exception as exc:
             st.error(f"Connection test failed: {type(exc).__name__}: {exc}")
 

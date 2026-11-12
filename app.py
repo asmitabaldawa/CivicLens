@@ -39,12 +39,6 @@ _NAV_SECTIONS: list[tuple[str, tuple[str, ...], str]] = [
         ),
         "Explore every analysis view in one dashboard.",
     ),
-    (
-        "Models",
-        ("models", "comparison", "review_integrity", "report", "export"),
-        "Compare models, review integrity and generate reports.",
-    ),
-    ("Settings", ("settings",), "Configure the application and manage the session."),
 ]
 _PAGE_LABELS = {key: label for key, label, _ in PAGES}
 _PAGE_ICONS = {key: icon for key, _, icon in PAGES}
@@ -57,58 +51,53 @@ def _navigate_from_menu(menu_key: str) -> None:
         navigate(selected)
 
 
-def _top_bar() -> None:
-    """Reference-style ticker navigation with a dropdown for every section."""
+def _top_bar_content() -> None:
+    """Compact navigation for the public dashboard."""
     current = st.session_state.get("page", "home")
 
-    cols = st.columns(len(_NAV_SECTIONS), gap="small")
-    for col, (section_key, pages, desc) in zip(cols, _NAV_SECTIONS):
-        with col:
-            st.markdown(
-                f'<div class="cl-top-nav-label">{esc(section_key)}</div>',
-                unsafe_allow_html=True,
-            )
-            active_page = current if current in pages else pages[0]
-            menu_key = f"top_menu_{section_key}"
-            if len(pages) == 1:
-                if st.button(
-                    section_key,
-                    key=f"top_nav_{section_key}",
-                    type="primary" if current == active_page else "secondary",
-                    help=desc,
-                    width="stretch",
-                ):
-                    navigate(active_page)
-                    st.rerun()
-                continue
+    cols = st.columns([1.25, 1.25, 1.25, 1.25, 0.5, 0.5], gap="small")
+    nav_items = [
+        (cols[0], "Home", "home", ""),
+        (cols[1], "Analysis", None, ""),
+        (cols[2], "Review integrity", "review_integrity", ""),
+        (cols[3], "Report", "report", ""),
+        (cols[4], "⚙", "settings", "Settings"),
+        (cols[5], "⇧", "export", "Export"),
+    ]
 
-            # Set an initial value without also passing a widget default. This
-            # avoids Streamlit's warning about a keyed widget having both an
-            # index/default and a Session State value.
-            if menu_key not in st.session_state or st.session_state[menu_key] not in pages:
-                st.session_state[menu_key] = active_page
-            st.selectbox(
-                section_key,
-                options=list(pages),
-                format_func=lambda page: _PAGE_LABELS.get(page, page),
-                key=menu_key,
-                help=desc,
-                label_visibility="collapsed",
-                on_change=_navigate_from_menu,
-                args=(menu_key,),
-            )
+    with nav_items[0][0]:
+        if st.button("Home", key="top_home", type="secondary", width="stretch"):
+            navigate("home")
+            st.rerun()
 
-    c1, c2 = st.columns(2, gap="small")
-    with c1:
-        if st.button("↺ Reset session", key="top_reset", width="stretch"):
-            st.session_state["show_reset"] = True
-            st.session_state["show_exit"] = False
-            st.rerun()
-    with c2:
-        if st.button("⏻ Exit", key="top_exit", width="stretch"):
-            st.session_state["show_exit"] = True
-            st.session_state["show_reset"] = False
-            st.rerun()
+    with nav_items[1][0]:
+        pages = ("evidence", "overview", "topics", "constructiveness", "coordination", "arguments", "policy", "blindspots")
+        active_page = current if current in pages else pages[0]
+        menu_key = "top_menu_analysis"
+        if menu_key not in st.session_state or st.session_state[menu_key] not in pages:
+            st.session_state[menu_key] = active_page
+        st.selectbox(
+            "Analysis",
+            options=list(pages),
+            format_func=lambda page: _PAGE_LABELS.get(page, page),
+            key=menu_key,
+            label_visibility="collapsed",
+            on_change=_navigate_from_menu,
+            args=(menu_key,),
+        )
+
+    for column, label, page, help_text in nav_items[2:]:
+        with column:
+            if st.button(label, key=f"top_{page}", type="secondary", width="stretch", help=help_text or None):
+                navigate(page)
+                st.rerun()
+
+    return
+
+
+def _top_bar() -> None:
+    with st.container(key="topbar"):
+        _top_bar_content()
 
 
 
@@ -199,8 +188,27 @@ def _render_page(page: str) -> None:
         module.render()
     except Exception as exc:  # keep one broken page from taking down the shell
         st.error(f"The **{PAGE_TITLES.get(page, page)}** page could not be rendered.")
-        with st.expander("Technical detail", expanded=True):
-            st.exception(exc)
+
+
+def _footer() -> None:
+    """Quiet footer actions and the single global disclaimer."""
+    st.markdown('<div class="cl-footer-rule"></div>', unsafe_allow_html=True)
+    left, reset, exit_col = st.columns([5, 1, 1], gap="small")
+    with left:
+        if st.button("The workspace", key="footer_workspace", type="tertiary"):
+            navigate("workspace")
+            st.rerun()
+    with reset:
+        if st.button("Reset", key="footer_reset", type="tertiary"):
+            st.session_state["show_reset"] = True
+            st.session_state["show_exit"] = False
+            st.rerun()
+    with exit_col:
+        if st.button("Exit", key="footer_exit", type="tertiary"):
+            st.session_state["show_exit"] = True
+            st.session_state["show_reset"] = False
+            st.rerun()
+    st.caption("CivicLens supports review. It does not replace human judgment.")
 
 
 @st.dialog("Exit CivicLens")
@@ -271,6 +279,7 @@ def main() -> None:
     _toast()
     _job_monitor()
     _render_page(st.session_state.get("page", "home"))
+    _footer()
     _dialogs()
 
 

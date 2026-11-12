@@ -121,12 +121,10 @@ def _render_temporal(temporal, summary: dict) -> None:
     if temporal.change_points:
         section("Detected shifts")
         st.dataframe(pd.DataFrame(temporal.change_points), width="stretch", height=220)
-        st.caption("A shift is a descriptive change in the feedback series, not evidence that an external event caused it.")
     st.dataframe(temporal.series, width="stretch", height=260)
     download_frame(temporal.series, "civiclens_temporal_series.csv", "Download the trend data", key="download_temporal")
     if meta.get("trend"):
         note(f"<strong>Trend:</strong> {meta['trend']}", "info")
-    note("Temporal association is not causation. CivicLens reports when a change appears, not why it happened.", "warn")
 
 
 def _render_historical(historical) -> None:

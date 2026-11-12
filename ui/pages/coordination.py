@@ -74,7 +74,7 @@ def render() -> None:
 
     page_heading(
         "Similarity signals",
-        "Find unusually similar comment clusters, then hand them to a human for review. Similarity is not proof of coordination.",
+        "Find unusually similar comment clusters.",
         icon="⬡",
     )
     note(

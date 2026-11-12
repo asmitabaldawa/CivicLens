@@ -127,8 +127,8 @@ def _render_provider_panel() -> None:
                 "No API key is used and the evidence never leaves the local machine."
             )
 
-    with st.expander(f"{provider_label} model", expanded=False):
-        c1, c2, c3 = st.columns([1, 1, 1.4])
+    with st.expander("Connection", expanded=False):
+        c1, c2 = st.columns([1, 1])
         discover_clicked = False
         test_clicked = False
         with c1:
@@ -137,58 +137,10 @@ def _render_provider_panel() -> None:
         with c2:
             if st.button("Test connection", key="test_connection", disabled=not _provider_ready()):
                 test_clicked = True
-        with c3:
-            if provider == "groq":
-                models = st.session_state.get("available_models") or []
-                current = st.session_state.get("groq_model")
-                if models:
-                    if current not in models:
-                        current = models[0]
-                    selected = st.selectbox("Model", models, index=models.index(current), key="groq_model_select")
-                    st.session_state["groq_model"] = selected
-                else:
-                    typed = st.text_input(
-                        "Model (blank = auto-discover)",
-                        value=st.session_state.get("groq_model", ""),
-                        key="groq_model_text",
-                        placeholder="leave blank",
-                    )
-                    st.session_state["groq_model"] = typed.strip()
-            else:
-                models = st.session_state.get("ollama_models") or []
-                current = st.session_state.get("ollama_model")
-                if models:
-                    if current not in models:
-                        current = models[0]
-                    selected = st.selectbox(
-                        "Model",
-                        models,
-                        index=models.index(current),
-                        key="ollama_model_select",
-                    )
-                    st.session_state["ollama_model"] = selected
-                else:
-                    typed = st.text_input(
-                        "Model (blank = auto-discover)",
-                        value=st.session_state.get("ollama_model", ""),
-                        key="ollama_model_text",
-                        placeholder="leave blank",
-                    )
-                    st.session_state["ollama_model"] = typed.strip()
         if discover_clicked:
             _discover_models()
         if test_clicked:
             _test_connection()
-        if provider == "groq":
-            st.caption(
-                "CivicLens asks the API which models the key can use, so it does not depend on a hard-coded "
-                "model name that may be retired."
-            )
-        else:
-            st.caption(
-                f"Model source: {ollama_model_source()}. CivicLens asks the local server which models are installed "
-                "and uses the first one unless you choose another."
-            )
 
 
 def _discover_models() -> None:
@@ -211,9 +163,6 @@ def _discover_models() -> None:
             st.rerun()
         except _PROVIDER_ERRORS as exc:
             st.error(exc.user_message())
-            if exc.detail:
-                with st.expander("Technical detail"):
-                    st.code(exc.detail)
         except Exception as exc:
             st.error(f"Could not discover models: {type(exc).__name__}: {exc}")
 
@@ -230,9 +179,6 @@ def _test_connection() -> None:
             )
         except _PROVIDER_ERRORS as exc:
             st.error(exc.user_message())
-            if exc.detail:
-                with st.expander(f"Technical detail from {name}"):
-                    st.code(exc.detail[:3000])
         except Exception as exc:
             st.error(f"Connection test failed: {type(exc).__name__}: {exc}")
 
@@ -276,14 +222,7 @@ def _generate(report_type: str, question: str, audience: str, *, stream: bool = 
         stored = True
     except _PROVIDER_ERRORS as exc:
         st.error(exc.user_message())
-        if exc.detail:
-            with st.expander(f"Technical detail from {name}", expanded=False):
-                st.code(exc.detail[:3000])
-        note(
-            "No report was stored. You can retry, switch the provider or model, or generate the deterministic "
-            "offline report.",
-            "warn",
-        )
+        note("No report was stored. Try again or use the offline report.", "warn")
     except Exception as exc:
         st.error(f"{name} reporting failed: {type(exc).__name__}: {exc}")
     if stored:
@@ -327,9 +266,6 @@ def _generate_structured(report_type: str, question: str) -> None:
         stored = True
     except _PROVIDER_ERRORS as exc:
         st.error(exc.user_message())
-        if exc.detail:
-            with st.expander(f"Technical detail from {name}"):
-                st.code(exc.detail[:3000])
     except Exception as exc:
         st.error(f"Structured generation failed: {type(exc).__name__}: {exc}")
     if stored:
@@ -548,8 +484,3 @@ def render() -> None:
             key="download_evidence_bundle",
         )
 
-    note(
-        "Language models can make mistakes. Treat generated prose as a draft explanation of the evidence, not as a "
-        "new source of facts. Every number should be checkable against the dashboard pages and the evidence bundle.",
-        "warn",
-    )

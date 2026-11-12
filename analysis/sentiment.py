@@ -179,6 +179,7 @@ class HFTransformerSentimentAnalyzer(BaseSentimentAnalyzer):
                 truncation=True,
                 max_length=512,
                 device=-1,
+                framework="pt",
             )
         except Exception as exc:
             raise RuntimeError(

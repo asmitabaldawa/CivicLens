@@ -10,24 +10,23 @@ from utils.theme import PRIMARY, SENTIMENT_COLORS
 
 
 _FEATURES = [
-    ("Ingest & profile", "CSV, spreadsheets, JSON, text, Markdown or PDF. Column roles and supportable analyses are detected before anything runs."),
-    ("Sentiment & emotion", "Polarity plus frustration, fear, hope and other emotional signals, with per-group breakdowns."),
-    ("Topics & trends", "Discover discussion themes and see how negative sentiment moves over time."),
-    ("Constructive feedback", "Separate useful criticism from low-information reactions. Negative does not mean useless."),
-    ("Similarity signals", "Surface unusually similar comment clusters with time and author context — for review, never accusation."),
-    ("Policy clause map", "Connect feedback to specific clauses and compare support, opposition and clarification requests."),
-    ("Arguments", "Extract claims, reasons and stance so reasoning can be read alongside volume."),
-    ("Blind spots", "Rank rare, specific, evidence-rich themes for human review. Rare is not automatically important."),
-    ("TF-IDF vs BM25", "Benchmark the classic baseline against Okapi Best Match 25 on your own labels."),
-    ("Review integrity", "Spot rating-tanking spam signals, read the general consensus, and separate constructive criticism from noise."),
-    ("Evidence reporting", "Turn structured evidence into a grounded briefing with hosted Groq or a local Ollama model. Offline fallback always available."),
+    ("Add feedback", "Upload your comments."),
+    ("Read the tone", "See positive and negative themes."),
+    ("Find themes", "See what people discuss."),
+    ("Read useful criticism", "Separate detail from noise."),
+    ("Review similar comments", "Spot repeated wording."),
+    ("Map policy concerns", "Connect comments to clauses."),
+    ("Read arguments", "See claims and reasons."),
+    ("Find overlooked themes", "Bring rare concerns forward."),
+    ("Review integrity", "Check unusual patterns."),
+    ("Write a brief", "Turn evidence into a summary."),
 ]
 
 _STEPS = [
-    ("Ingest any feedback file", "CSV, XLSX, JSON, text, Markdown or PDF, with text pasted directly if preferred."),
-    ("Profile the columns", "Roles, missingness and supportable analyses are detected before the pipeline runs."),
-    ("Run the adaptive analysis", "Deterministic and local. The core workflow needs no model downloads."),
-    ("Explore or report", "Read the evidence, then ask Groq or a local model to explain it — never the other way round."),
+    ("Add feedback", "Upload or use the sample."),
+    ("Check the profile", "Confirm the important columns."),
+    ("Run the review", "Build the evidence views."),
+    ("Read and share", "Explore findings or write a brief."),
 ]
 
 
@@ -54,10 +53,8 @@ def _steps_html() -> str:
 def render() -> None:
     st.markdown(
         """<div class="cl-hero">
-<h1>Sentiment and Authenticity Analysis for feedback</h1>
-<p class="cl-sub">Ingests feedback from almost any source, profiles it automatically, and builds a
-structured evidence map: sentiment, emotion, topics, constructive reasoning, similarity signals, policy
-clauses, arguments and potential blind spots. Groq or a local Ollama model explains the evidence; it does not invent it.</p>
+<h1>Sentiment Analysis and Policy Feedback</h1>
+<p class="cl-sub">One clear path from comments to insight.</p>
 </div>""",
         unsafe_allow_html=True,
     )
@@ -66,8 +63,7 @@ clauses, arguments and potential blind spots. Groq or a local Ollama model expla
     with left:
         st.markdown("### Start here")
         st.markdown(
-            "The bundled demo is a 391-comment consultation on a smallholder agriculture scheme, "
-            "with a nine-section policy document and deliberately planted similarity clusters."
+            "Start with the sample or your own file."
         )
         c1, c2 = st.columns(2)
         with c1:
@@ -106,14 +102,3 @@ clauses, arguments and potential blind spots. Groq or a local Ollama model expla
             st.markdown("### How it works")
             st.markdown(_steps_html(), unsafe_allow_html=True)
 
-    st.write("")
-    page_heading("The workspace", "Ten review surfaces, one evidence trail. Nothing is inferred beyond the submitted feedback.")
-    st.markdown(_index_html(), unsafe_allow_html=True)
-
-    st.write("")
-    note(
-        "<strong>Decision support, not a verdict.</strong> Similarity is not proof of coordination. "
-        "Sentiment is not policy preference. Rare concerns are not automatically important. "
-        "CivicLens analyses only the feedback that was submitted; it makes no claims about people who did not participate.",
-        "warn",
-    )
