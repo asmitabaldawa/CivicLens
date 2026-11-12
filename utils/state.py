@@ -122,7 +122,7 @@ def init_state() -> None:
 
 def navigate(page: str) -> None:
     if page not in PAGE_TITLES:
-        page = "home"
+        page = "workspace"
     st.session_state["page"] = page
 
 

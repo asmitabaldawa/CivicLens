@@ -11,7 +11,7 @@ import importlib
 
 import streamlit as st
 
-from ui.components import button_group, page_heading
+from ui.components import page_heading
 from utils.state import get_results
 
 
@@ -41,17 +41,19 @@ def render() -> None:
     if get_results() is None:
         st.info("Load data and run the analysis from **Data Explorer** to populate the evidence views.")
 
-    # A click-button topbar acts as a lightweight tab bar. Unlike rendering
-    # every Streamlit tab in one pass, it renders only the active page, avoiding
-    # duplicate widget/chart keys while keeping every view visible beside the
-    # others rather than hiding them behind a dropdown.
+    # A single dropdown selects which evidence view to show. Rendering only the
+    # active page avoids duplicate widget/chart keys across the dashboard.
     labels = list(_VIEWS)
-    selected = button_group(
-        "evidence_dashboard_view",
-        labels,
-        horizontal=True,
-        label="Evidence views",
-    )
-    target, description = _VIEWS[selected]
+    st.markdown('<div class="cl-evidence-dropdown">', unsafe_allow_html=True)
+    c_dropdown, _ = st.columns([3, 7])
+    with c_dropdown:
+        selected_label = st.selectbox(
+            "Evidence views",
+            options=labels,
+            key="evidence_dashboard_view",
+            label_visibility="collapsed",
+        )
+    st.markdown('</div>', unsafe_allow_html=True)
+    target, description = _VIEWS[selected_label]
     st.caption(description)
     importlib.import_module(f"ui.pages.{target}").render()

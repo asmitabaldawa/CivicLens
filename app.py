@@ -55,42 +55,50 @@ def _top_bar_content() -> None:
     """Compact navigation for the public dashboard."""
     current = st.session_state.get("page", "home")
 
-    cols = st.columns([1.25, 1.25, 1.25, 1.25, 0.5, 0.5], gap="small")
-    nav_items = [
-        (cols[0], "Home", "home", ""),
-        (cols[1], "Analysis", None, ""),
-        (cols[2], "Review integrity", "review_integrity", ""),
-        (cols[3], "Report", "report", ""),
-        (cols[4], "⚙", "settings", "Settings"),
-        (cols[5], "⇧", "export", "Export"),
-    ]
+    analysis_pages = ("evidence", "overview", "topics", "constructiveness", "coordination", "arguments", "policy", "blindspots")
+    active_analysis = current if current in analysis_pages else analysis_pages[0]
 
-    with nav_items[0][0]:
-        if st.button("Home", key="top_home", type="secondary", width="stretch"):
-            navigate("home")
-            st.rerun()
+    c_analysis, c_review, c_report, c_settings = st.columns(
+        [1, 1, 1, 1]
+    )
 
-    with nav_items[1][0]:
-        pages = ("evidence", "overview", "topics", "constructiveness", "coordination", "arguments", "policy", "blindspots")
-        active_page = current if current in pages else pages[0]
+    with c_analysis:
         menu_key = "top_menu_analysis"
-        if menu_key not in st.session_state or st.session_state[menu_key] not in pages:
-            st.session_state[menu_key] = active_page
+        if menu_key not in st.session_state or st.session_state[menu_key] not in analysis_pages:
+            st.session_state[menu_key] = active_analysis
         st.selectbox(
             "Analysis",
-            options=list(pages),
+            options=list(analysis_pages),
             format_func=lambda page: _PAGE_LABELS.get(page, page),
             key=menu_key,
             label_visibility="collapsed",
+            width="stretch",
             on_change=_navigate_from_menu,
             args=(menu_key,),
         )
 
-    for column, label, page, help_text in nav_items[2:]:
-        with column:
-            if st.button(label, key=f"top_{page}", type="secondary", width="stretch", help=help_text or None):
-                navigate(page)
-                st.rerun()
+    with c_review:
+        if st.button(
+            "Review integrity", key="top_review_integrity",
+            type="secondary",
+            width="stretch", help="Review the feedback integrity",
+        ):
+            navigate("review_integrity")
+            st.rerun()
+
+    with c_report:
+        if st.button(
+            "Report", key="top_report",
+            type="secondary",
+            width="stretch", help="View all reports",
+        ):
+            navigate("report")
+            st.rerun()
+
+    with c_settings:
+        if st.button("Settings", key="top_settings", type="secondary", width="stretch", help="Customize dashboard"):
+            navigate("settings")
+            st.rerun()
 
     return
 
@@ -193,18 +201,14 @@ def _render_page(page: str) -> None:
 def _footer() -> None:
     """Quiet footer actions and the single global disclaimer."""
     st.markdown('<div class="cl-footer-rule"></div>', unsafe_allow_html=True)
-    left, reset, exit_col = st.columns([5, 1, 1], gap="small")
-    with left:
-        if st.button("The workspace", key="footer_workspace", type="tertiary"):
-            navigate("workspace")
-            st.rerun()
+    reset, exit_col = st.columns([1, 1], gap="small")
     with reset:
-        if st.button("Reset", key="footer_reset", type="tertiary"):
+        if st.button("Reset", key="footer_reset", type="secondary", width="stretch", help="Reset the current session"):
             st.session_state["show_reset"] = True
             st.session_state["show_exit"] = False
             st.rerun()
     with exit_col:
-        if st.button("Exit", key="footer_exit", type="tertiary"):
+        if st.button("Exit", key="footer_exit", type="secondary", width="stretch", help="Stop the server"):
             st.session_state["show_exit"] = True
             st.session_state["show_reset"] = False
             st.rerun()
@@ -278,7 +282,7 @@ def main() -> None:
     _top_bar()
     _toast()
     _job_monitor()
-    _render_page(st.session_state.get("page", "home"))
+    _render_page(st.session_state.get("page", "report"))
     _footer()
     _dialogs()
 

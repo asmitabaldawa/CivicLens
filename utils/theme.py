@@ -94,7 +94,6 @@ html, body, [class*="css"], .stApp, button, input, textarea, select {
 .block-container, [data-testid="stMainBlockContainer"] {
   padding-top: 2.2rem;
   padding-bottom: 3.5rem;
-  max-width: 1260px;
   background: var(--cl-canvas);
 }
 
@@ -324,12 +323,12 @@ button:hover,
 }
 
 /* ---------------------------------------------------------------- top bar */
-.cl-top-bar {
+.st-key-topbar {
   background: linear-gradient(135deg, #F4EDE0 0%, #EEE5D5 100%);
   border: 0;
   border-bottom: 1px solid var(--cl-border);
   border-radius: 0;
-  padding: 10px 0 12px 0;
+  padding: 10px 0 14px 0;
   margin: 0 0 22px 0;
   box-shadow: 0 1px 2px rgba(0,0,0,0.03);
   position: sticky;
@@ -338,10 +337,11 @@ button:hover,
 }
 .cl-top-bar-brand {
   display: flex; align-items: center; gap: 10px;
-  padding: 0 0 10px 0;
+  padding: 0 0 12px 0;
   margin-bottom: 8px;
   border-bottom: 1px solid var(--cl-border);
 }
+.cl-top-bar-copy { display: flex; flex-direction: column; }
 .cl-top-bar-logo {
   width: 24px; height: 24px; border-radius: 6px;
   display: flex; align-items: center; justify-content: center;
@@ -353,43 +353,6 @@ button:hover,
 .cl-top-bar-tag {
   font-family: var(--cl-mono); font-size: 9px; color: var(--cl-faint); letter-spacing: 0.16em;
   text-transform: uppercase; margin-top: 3px;
-}
-.cl-top-bar-nav {
-  display: flex; gap: 6px; margin-bottom: 10px;
-}
-.cl-top-bar-nav .stButton > button {
-  border-radius: 0; border: 0; border-bottom: 1px solid var(--cl-ink); box-shadow: none;
-  background: transparent; color: var(--cl-muted);
-  font-family: var(--cl-mono); font-weight: 500; font-size: 11px;
-  letter-spacing: 0.18em; text-transform: uppercase;
-  text-align: center; justify-content: center;
-  padding: 8px 0; min-height: auto;
-  transition: all 140ms ease;
-}
-.cl-top-bar-nav .stButton > button:hover {
-  background: rgba(62,141,30,0.08); color: var(--cl-accent); border-bottom-color: var(--cl-accent);
-}
-.cl-top-bar-nav .stButton > button[kind="primary"] {
-  background: rgba(62,141,30,0.10); border-color: var(--cl-accent);
-  color: var(--cl-accent); font-weight: 600;
-  box-shadow: 0 2px 6px rgba(62,141,30,0.28);
-}
-.cl-top-bar-nav .stButton > button[kind="primary"]:hover {
-  background: rgba(62,141,30,0.16); border-color: var(--cl-accent-dark);
-}
-.cl-top-bar-controls {
-  display: flex; gap: 6px;
-}
-.cl-top-bar-controls .stButton > button {
-  border-radius: 6px; border: 1px solid transparent; box-shadow: none;
-  background: transparent; color: #6B6259;
-  font-weight: 600; font-size: 0.8rem;
-  text-align: center; justify-content: center;
-  padding: 0.4rem 0.65rem; min-height: 2.2rem;
-  transition: all 140ms ease;
-}
-.cl-top-bar-controls .stButton > button:hover {
-  background: var(--cl-soft); color: var(--cl-ink); border-color: var(--cl-border);
 }
 
 /* ---------------------------------------------------------------- button group (radio replacement) */
@@ -768,7 +731,6 @@ html, body, .stApp, [class*="css"], button, input, textarea, select {
   color: var(--cl-ink);
 }
 .block-container, [data-testid="stMainBlockContainer"] {
-  max-width: 1400px;
   padding: 1.35rem 2.25rem 3rem;
 }
 h1, h2, h3, h4, h5, h6 {
@@ -783,53 +745,6 @@ h3 { font-size: 1.35rem; }
 p, li, label, [data-testid="stMarkdownContainer"] p,
 [data-testid="stMarkdownContainer"] li { color: var(--cl-ink); }
 [data-testid="stCaptionContainer"], .stCaption { color: var(--cl-muted) !important; }
-
-/* The top row follows the reference ticker: mono labels, ruled controls. */
-.cl-top-nav-label {
-  color: var(--cl-muted);
-  font-family: var(--cl-mono);
-  font-size: 10px;
-  letter-spacing: .18em;
-  line-height: 1;
-  margin: 2px 0 7px;
-  text-transform: uppercase;
-}
-.cl-top-nav-label::before { content: ""; margin-right: 0; }
-.cl-top-nav-label + [data-testid="stButton"] > button {
-  border-radius: 0 !important;
-  border: 0 !important;
-  border-bottom: 1px solid var(--cl-ink) !important;
-  background: transparent !important;
-  color: var(--cl-muted) !important;
-  box-shadow: none !important;
-  font: 11px/1 var(--cl-mono) !important;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-}
-.cl-top-nav-label + [data-testid="stButton"] > button:hover,
-.cl-top-nav-label + [data-testid="stButton"] > button[kind="primary"] {
-  background: rgba(62,141,30,.10) !important;
-  border-bottom-color: var(--cl-accent) !important;
-  color: var(--cl-accent) !important;
-}
-[data-testid="stHorizontalBlock"] > div:has(.cl-top-nav-label) .stButton > button {
-  border-radius: 0 !important;
-  border: 0 !important;
-  border-bottom: 1px solid var(--cl-ink) !important;
-  background: transparent !important;
-  color: var(--cl-muted) !important;
-  box-shadow: none !important;
-  font-family: var(--cl-mono) !important;
-  font-size: 11px !important;
-  letter-spacing: .14em !important;
-  text-transform: uppercase !important;
-}
-[data-testid="stHorizontalBlock"] > div:has(.cl-top-nav-label) .stButton > button:hover,
-[data-testid="stHorizontalBlock"] > div:has(.cl-top-nav-label) .stButton > button[kind="primary"] {
-  background: rgba(62,141,30,.10) !important;
-  border-bottom-color: var(--cl-accent) !important;
-  color: var(--cl-accent) !important;
-}
 
 .cl-hero {
   background: transparent;
@@ -907,8 +822,6 @@ button[data-testid="stBaseButton-primary"]:hover,
   border-color: var(--cl-accent-dark) !important;
   box-shadow: none !important;
 }
-.cl-top-nav-label + [data-testid="stButton"] > button[kind="primary"],
-[data-testid="stHorizontalBlock"] > div:has(.cl-top-nav-label) .stButton > button[kind="primary"],
 .cl-button-group-row .stButton > button[kind="primary"],
 .cl-button-group-col .stButton > button[kind="primary"] {
   background: transparent !important;
@@ -1024,28 +937,62 @@ button[data-testid="stBaseButton-primary"]:hover,
   min-height: 2rem !important;
 }
 
-/* Compact public navigation and quiet footer actions. */
-[data-testid="stHorizontalBlock"] .stButton > button {
-  min-height: 2rem !important;
-  padding: .2rem .45rem !important;
-  font-size: .78rem !important;
+/* Footer actions: same clean outlined system as the top bar. */
+.cl-footer-rule { border-top: 1px solid var(--cl-border); margin: 2rem 0 .75rem; }
+.cl-footer-rule ~ [data-testid="stHorizontalBlock"] {
+  display: flex !important;
+  gap: 0.5rem !important;
 }
-.cl-footer-rule { border-top: 1px solid var(--cl-border); margin: 2rem 0 .45rem; }
+.cl-footer-rule ~ [data-testid="stHorizontalBlock"] > div {
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+}
 .cl-footer-rule ~ [data-testid="stHorizontalBlock"] .stButton > button {
-  border: 0 !important;
-  background: transparent !important;
-  color: var(--cl-muted) !important;
+  width: 100% !important;
+  height: 2.25rem !important;
+  min-height: 2.25rem !important;
+  max-height: 2.25rem !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 .55rem !important;
+  border: 1px solid var(--cl-ink) !important;
+  border-radius: 0 !important;
+  background: var(--cl-surface) !important;
+  color: var(--cl-ink) !important;
+  font: 11px/1 var(--cl-mono) !important;
+  letter-spacing: .04em !important;
+  text-transform: uppercase !important;
+  white-space: nowrap !important;
   box-shadow: none !important;
-  font-size: .76rem !important;
+  transition: all 140ms ease !important;
 }
-.cl-footer-rule ~ [data-testid="stHorizontalBlock"] .stButton > button:hover {
-  color: var(--cl-accent) !important;
+.cl-footer-rule ~ [data-testid="stHorizontalBlock"] .stButton > button:hover,
+.cl-footer-rule ~ [data-testid="stHorizontalBlock"] .stButton > button:focus {
+  background: var(--cl-ink) !important;
+  color: var(--cl-canvas) !important;
+  border-color: var(--cl-ink) !important;
+}
+.cl-footer-rule ~ [data-testid="stHorizontalBlock"] .stButton > button p,
+.cl-footer-rule ~ [data-testid="stHorizontalBlock"] .stButton > button span {
+  color: inherit !important;
 }
 
-/* Keep the public top bar on one visual system. */
+/* Keep the public top bar on one visual system: every item shares the same
+   outlined surface look. The active page uses the app-wide primary style
+   (accent outline, accent text) instead of a filled black block. */
 .st-key-topbar [data-testid="stHorizontalBlock"] {
-  align-items: end !important;
-  gap: .45rem !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  display: flex !important;
+}
+.st-key-topbar [data-testid="stHorizontalBlock"] > div {
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
 }
 .st-key-topbar [data-testid="stButton"] > button {
   width: 100% !important;
@@ -1055,15 +1002,17 @@ button[data-testid="stBaseButton-primary"]:hover,
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  padding: .25rem .45rem !important;
+  padding: 0 .55rem !important;
   border: 1px solid var(--cl-ink) !important;
   border-radius: 0 !important;
   background: var(--cl-surface) !important;
-  color: #000000 !important;
+  color: var(--cl-ink) !important;
   font: 11px/1 var(--cl-mono) !important;
   letter-spacing: .04em !important;
+  text-transform: uppercase !important;
   white-space: nowrap !important;
   box-shadow: none !important;
+  transition: all 140ms ease;
 }
 .st-key-topbar [data-testid="stButton"] > button:hover,
 .st-key-topbar [data-testid="stButton"] > button:focus {
@@ -1071,51 +1020,88 @@ button[data-testid="stBaseButton-primary"]:hover,
   color: var(--cl-canvas) !important;
   border-color: var(--cl-ink) !important;
 }
+.st-key-topbar [data-testid="stButton"] > button[kind="primary"] {
+  border-color: var(--cl-accent) !important;
+  color: var(--cl-accent) !important;
+}
+.st-key-topbar [data-testid="stButton"] > button[kind="primary"]:hover,
+.st-key-topbar [data-testid="stButton"] > button[kind="primary"]:focus {
+  background: var(--cl-accent) !important;
+  color: #FFFFFF !important;
+  border-color: var(--cl-accent) !important;
+}
 .st-key-topbar [data-testid="stSelectbox"] {
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
   min-height: 2.25rem !important;
   max-height: 2.25rem !important;
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  height: 2.25rem !important;
 }
 .st-key-topbar [data-testid="stSelectbox"] [data-baseweb="select"] > div {
   height: 2.25rem !important;
   min-height: 2.25rem !important;
   max-height: 2.25rem !important;
-  padding: 0 .45rem !important;
+  padding: 0 .55rem !important;
   border: 1px solid var(--cl-ink) !important;
+  border-radius: 0 !important;
   background: var(--cl-surface) !important;
-  color: #000000 !important;
+  color: var(--cl-ink) !important;
   font: 11px/1 var(--cl-mono) !important;
   letter-spacing: .04em !important;
+  display: flex !important;
+  align-items: center !important;
 }
 .st-key-topbar [data-testid="stSelectbox"] [data-baseweb="select"] {
   width: 100% !important;
 }
 .st-key-topbar [data-testid="stSelectbox"] [data-baseweb="select"] span,
 .st-key-topbar [data-testid="stSelectbox"] [data-baseweb="select"] p,
-.st-key-topbar [data-testid="stSelectbox"] svg { color: #000000 !important; }
-.st-key-topbar [data-testid="stSelectbox"] > div { padding: 0 !important; margin: 0 !important; }
-.st-key-topbar [data-testid="stHorizontalBlock"] > div:nth-child(5) .stButton > button,
-.st-key-topbar [data-testid="stHorizontalBlock"] > div:nth-child(6) .stButton > button {
-  width: 2.25rem !important;
-  min-width: 2.25rem !important;
-  padding: .25rem 0 !important;
-  font-size: 1.05rem !important;
-  letter-spacing: 0 !important;
-}
-.st-key-topbar [data-testid="stHorizontalBlock"] > div:nth-child(6) .stButton > button {
-  background: #000000 !important;
-  color: #ffffff !important;
-  border-color: #000000 !important;
-  border-radius: 4px !important;
-}
-.st-key-topbar [data-testid="stHorizontalBlock"] > div:nth-child(6) .stButton > button:hover,
-.st-key-topbar [data-testid="stHorizontalBlock"] > div:nth-child(6) .stButton > button:focus {
-  background: var(--cl-accent) !important;
-  color: #ffffff !important;
+.st-key-topbar [data-testid="stSelectbox"] svg { color: var(--cl-ink) !important; }
+.st-key-topbar [data-testid="stSelectbox"] > div { padding: 0 !important; margin: 0 !important; width: 100% !important; }
+.st-key-topbar [data-testid="stSelectbox"] [data-baseweb="select"] > div:hover,
+.st-key-topbar [data-testid="stSelectbox"] [data-baseweb="select"] > div:focus-within {
   border-color: var(--cl-accent) !important;
+  box-shadow: none !important;
 }
+
+/* Evidence views dropdown: fixed width, same clean style as top bar buttons. */
+.cl-evidence-dropdown [data-testid="stSelectbox"] {
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.cl-evidence-dropdown [data-testid="stSelectbox"] [data-baseweb="select"] {
+  width: 100% !important;
+}
+.cl-evidence-dropdown [data-testid="stSelectbox"] [data-baseweb="select"] > div {
+  width: 100% !important;
+  height: 2.25rem !important;
+  min-height: 2.25rem !important;
+  max-height: 2.25rem !important;
+  border: 1px solid var(--cl-ink) !important;
+  border-radius: 0 !important;
+  background: var(--cl-surface) !important;
+  color: var(--cl-ink) !important;
+  font: 11px/1 var(--cl-mono) !important;
+  letter-spacing: .04em !important;
+  display: flex !important;
+  align-items: center !important;
+  padding: 0 .55rem !important;
+  box-shadow: none !important;
+}
+.cl-evidence-dropdown [data-testid="stSelectbox"] [data-baseweb="select"] > div:hover,
+.cl-evidence-dropdown [data-testid="stSelectbox"] [data-baseweb="select"] > div:focus-within {
+  border-color: var(--cl-accent) !important;
+  box-shadow: none !important;
+}
+.cl-evidence-dropdown [data-testid="stSelectbox"] [data-baseweb="select"] span,
+.cl-evidence-dropdown [data-testid="stSelectbox"] [data-baseweb="select"] p,
+.cl-evidence-dropdown [data-testid="stSelectbox"] svg { color: var(--cl-ink) !important; }
+
 [data-testid="stSelectbox"] [data-baseweb="select"] > div:hover,
 [data-testid="stSelectbox"] [data-baseweb="select"] > div:focus-within {
   background: rgba(62,141,30,.08) !important;
@@ -1162,8 +1148,6 @@ button[data-testid="stBaseButton-primary"]:hover,
   color: var(--cl-accent-dark) !important;
   border-color: var(--cl-accent-dark) !important;
 }
-.cl-top-nav-label + [data-testid="stButton"] > button[kind="primary"],
-[data-testid="stHorizontalBlock"] > div:has(.cl-top-nav-label) .stButton > button[kind="primary"],
 .cl-button-group-row .stButton > button[kind="primary"],
 .cl-button-group-col .stButton > button[kind="primary"] {
   background: transparent !important;
