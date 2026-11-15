@@ -84,7 +84,7 @@ def _render_sentiment(df: pd.DataFrame, summary: dict, profile) -> None:
 <span style="width:78px;font-weight:500;font-size:0.76rem;color:{MUTED};letter-spacing:0.02em">{label.title()}</span>
 <div style="flex:1;background:#F2EDE6;height:6px;overflow:hidden">
 <div style="width:{share:.1f}%;background:{SENTIMENT_COLORS[label]};height:6px"></div></div>
-<span style="width:92px;text-align:right;font-size:0.76rem;color:{MUTED}">{value:,} · {share:.1f}%</span>
+ <span style="width:92px;text-align:right;font-size:0.76rem;color:{MUTED}">{share:.1f}%</span>
 </div>""",
                 unsafe_allow_html=True,
             )
