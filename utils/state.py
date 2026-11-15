@@ -39,7 +39,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "similarity_method": "tfidf",
     "topic_method": "lda",
     "n_topics": 0,
-    "max_rows": 5000,
+    "max_rows": 150,
     "max_argument_comments": 1500,
     "coordination_threshold": 0.92,
     "min_cluster_size": 3,

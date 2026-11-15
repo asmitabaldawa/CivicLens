@@ -31,5 +31,5 @@ Thumbs.db
 .idea/
 *.log
 
-# Runtime control file written by the in-app exit control
+# Runtime control file
 .civiclens.pid

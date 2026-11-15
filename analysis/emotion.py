@@ -93,7 +93,20 @@ class TransformerEmotionAnalyzer:
     def _load(self):
         if self._pipeline is None:
             try:
+                import torch
                 from transformers import pipeline  # type: ignore
+
+                # CUDA covers NVIDIA and AMD ROCm builds; Intel GPUs use
+                # PyTorch XPU. Keep MPS support for compatible accelerators
+                # and use CPU only when no supported device is available.
+                if torch.cuda.is_available():
+                    device = 0
+                elif hasattr(torch, "xpu") and torch.xpu.is_available():
+                    device = torch.device("xpu")
+                elif getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
+                    device = torch.device("mps")
+                else:
+                    device = -1
 
                 self._pipeline = pipeline(
                     "text-classification",
@@ -102,7 +115,7 @@ class TransformerEmotionAnalyzer:
                     top_k=1,
                     truncation=True,
                     max_length=512,
-                    device=-1,
+                    device=device,
                 )
             except Exception as exc:
                 raise RuntimeError(f"Could not load emotion model: {exc}") from exc

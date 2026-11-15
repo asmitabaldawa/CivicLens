@@ -19,24 +19,24 @@ It is decision support, not an automatic decision-maker.
 
 ## How it works
 
-1. **Load** — Upload feedback or load the sample data.
-2. **Profile** — Check detected columns and available analyses.
-3. **Analyse** — Build structured results from submitted comments.
-4. **Explore** — Read sentiment, themes, clauses, arguments, and review signals.
-5. **Report** — Turn the results into a readable brief.
+1. **Load**:  Upload feedback or load the sample data.
+2. **Profile**:  Check detected columns and available analyses.
+3. **Analyse**:  Build structured results from submitted comments.
+4. **Explore**:  Read sentiment, themes, clauses, arguments, and review signals.
+5. **Report**:  Turn the results into a readable brief.
 
 Analysis runs locally. Reporting is separate and can use the offline template, Groq, or Ollama.
 
 ## Project layout
 
-- `app.py` — Streamlit application shell
-- `analysis/` — Local analysis pipeline
-- `ui/pages/` — Dashboard pages
-- `llm/` — Evidence bundles and reports
-- `utils/` — Loading, state, caching, themes, and exports
-- `data/` — Sample feedback and policy files
-- `tests/` — Automated tests
-- `requirements.txt` — Python dependencies
+- `app.py`:  Streamlit application shell
+- `analysis/`:  Local analysis pipeline
+- `ui/pages/`:  Dashboard pages
+- `llm/`:  Evidence bundles and reports
+- `utils/`:  Loading, state, caching, themes, and exports
+- `data/`:  Sample feedback and policy files
+- `tests/`:  Automated tests
+- `requirements.txt`:  Python dependencies
 
 ## Requirements
 
@@ -179,8 +179,8 @@ python -m pytest -q --ignore=tests/test_app_control.py --ignore=tests/test_app_s
 
 The footer provides:
 
-- **The workspace** — opens the workflow guide.
-- **Reset** — clears the current session.
-- **Exit** — stops the local Streamlit server.
+- **The workspace**:  opens the workflow guide.
+- **Reset**:  clears the current session.
+- **Exit**:  stops the local Streamlit server.
 
 Download reports or exports before resetting or exiting.

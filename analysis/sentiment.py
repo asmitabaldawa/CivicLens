@@ -11,8 +11,15 @@ bm25         Best Match 25 features + Logistic Regression (the comparator).
 from __future__ import annotations
 
 import importlib.util
+import os
 from dataclasses import dataclass, field
 from typing import Iterable, Sequence
+
+# This application uses the PyTorch Transformers backend. Explicitly disable
+# optional TensorFlow discovery so stale TensorFlow installations cannot be
+# imported while loading a text-classification pipeline.
+os.environ.setdefault("USE_TF", "0")
+os.environ.setdefault("USE_TORCH", "1")
 
 import numpy as np
 import pandas as pd
@@ -169,7 +176,21 @@ class HFTransformerSentimentAnalyzer(BaseSentimentAnalyzer):
         if self._pipeline is not None:
             return self._pipeline
         try:
+            import torch
             from transformers import pipeline  # type: ignore
+
+            # NVIDIA CUDA and AMD ROCm are both exposed through torch.cuda.
+            # Intel GPUs are exposed through torch.xpu in current PyTorch
+            # builds. Passing a torch.device also lets Transformers move the
+            # model correctly for non-CUDA accelerators.
+            if torch.cuda.is_available():
+                device = 0
+            elif hasattr(torch, "xpu") and torch.xpu.is_available():
+                device = torch.device("xpu")
+            elif getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
+                device = torch.device("mps")
+            else:
+                device = -1
 
             self._pipeline = pipeline(
                 "text-classification",
@@ -178,7 +199,7 @@ class HFTransformerSentimentAnalyzer(BaseSentimentAnalyzer):
                 top_k=None,
                 truncation=True,
                 max_length=512,
-                device=-1,
+                device=device,
                 framework="pt",
             )
         except Exception as exc:

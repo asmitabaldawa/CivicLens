@@ -3,6 +3,12 @@ from __future__ import annotations
 import importlib
 import os
 
+# Transformers uses the PyTorch backend in this project. Prevent optional,
+# legacy TensorFlow installations from being imported by Streamlit's module
+# watcher (they can fail with newer protobuf runtimes).
+os.environ.setdefault("TRANSFORMERS_NO_TF", "1")
+os.environ.setdefault("PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION", "python")
+
 import streamlit as st
 
 from ui.components import esc, monitor_analysis_job, section
@@ -271,8 +277,8 @@ def _dialogs() -> None:
 def main() -> None:
     setup_logging()
     st.set_page_config(
-        page_title="CivicLens · Feedback Intelligence",
-        page_icon="🏛️",
+        page_title="Civic Lens",
+        page_icon=":mag:",
         layout="wide",
         initial_sidebar_state="collapsed",
     )

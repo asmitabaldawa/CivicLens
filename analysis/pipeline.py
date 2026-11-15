@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+import threading
 from datetime import datetime, timezone
 from typing import Callable, Sequence
 
@@ -64,6 +65,7 @@ DEFAULT_CONFIG: dict = {
     "historical_texts": None,
     "historical_sentiment": None,
     "historical_name": None,
+    "model_timeout_seconds": 50.0,
 }
 
 _PREDICTED_COLUMNS = (
@@ -103,6 +105,32 @@ _PREDICTED_COLUMNS = (
 
 class AnalysisCancelled(Exception):
     """Raised when the user cancels a running analysis."""
+
+
+def _run_with_timeout(func: Callable[[], object], timeout_seconds: float) -> object:
+    """Run a model call without allowing it to block the analysis indefinitely.
+
+    A daemon thread is intentional here: model downloads/inference cannot be
+    safely interrupted in Python, but an overdue optional model must not stop
+    the rest of the analysis from completing.
+    """
+    result: list[object] = []
+    error: list[BaseException] = []
+
+    def run() -> None:
+        try:
+            result.append(func())
+        except BaseException as exc:  # propagate model errors on the caller thread
+            error.append(exc)
+
+    worker = threading.Thread(target=run, daemon=True)
+    worker.start()
+    worker.join(timeout=max(0.1, float(timeout_seconds)))
+    if worker.is_alive():
+        raise TimeoutError(f"Model exceeded the {timeout_seconds:.0f}-second limit.")
+    if error:
+        raise error[0]
+    return result[0] if result else None
 
 
 def _preserve_original_columns(frame: pd.DataFrame) -> pd.DataFrame:
@@ -312,7 +340,46 @@ def run_pipeline(
         )
     else:
         tick("Analysing sentiment")
-        sentiment = analyzer.predict(texts)
+        try:
+            sentiment = _run_with_timeout(
+                lambda: analyzer.predict(texts),
+                float(cfg.get("model_timeout_seconds", 50.0)),
+            )
+        except TimeoutError as exc:
+            sentiment_warnings.append(
+                f"{backend} sentiment exceeded the 50-second limit; falling back to a fast TF-IDF/BM25 model."
+            )
+            fast_analyzer = None
+            fast_labels: list[str]
+            if reference_sentiment is not None and reference_sentiment.notna().sum() >= 6:
+                labelled_mask = reference_sentiment.notna()
+                fast_texts = work.loc[labelled_mask, "analysis_text"].tolist()
+                fast_labels = reference_sentiment[labelled_mask].astype(str).tolist()
+            else:
+                from .benchmark import weak_sentiment_labels
+
+                fast_texts = texts
+                fast_labels = weak_sentiment_labels(texts)
+                sentiment_warnings.append(
+                    "The fast sentiment fallback used weak lexicon labels because no labelled column was available."
+                )
+            for fallback in ("tfidf", "bm25"):
+                try:
+                    fast_analyzer, extra_warnings = build_sentiment_analyzer(
+                        fallback,
+                        texts=fast_texts,
+                        labels=fast_labels,
+                    )
+                    sentiment_warnings.extend(extra_warnings)
+                    backend = fallback
+                    break
+                except Exception as fallback_exc:
+                    sentiment_warnings.append(f"{fallback} fast fallback unavailable ({fallback_exc}).")
+            if fast_analyzer is None:
+                raise RuntimeError(f"Fast sentiment fallback failed after timeout: {exc}") from exc
+            sentiment = fast_analyzer.predict(texts)
+        except Exception:
+            raise
 
     work = add_sentiment_columns(work, "analysis_text", sentiment)
     warnings.extend(sentiment_warnings)
@@ -328,14 +395,18 @@ def run_pipeline(
                 cfg.get("emotion_backend", "emoroBERTa"),
                 model_name=cfg.get("emotion_model"),
             )
-            emotion = emotion_analyzer.predict(texts)
+            emotion = _run_with_timeout(
+                lambda: emotion_analyzer.predict(texts),
+                float(cfg.get("model_timeout_seconds", 50.0)),
+            )
             work = add_emotion_columns(work, emotion)
             emotion_summary = summarize_emotion(emotion.labels)
             warnings.extend(emotion_warnings)
         except Exception as exc:
             # Keep the pipeline useful offline while explicitly recording that
             # the handoff's transformer emotion model was unavailable.
-            warnings.append(f"Transformer emotion unavailable ({exc}); using the transparent fallback.")
+            reason = "exceeded the 50-second limit" if isinstance(exc, TimeoutError) else str(exc)
+            warnings.append(f"Transformer emotion unavailable ({reason}); using the transparent fallback.")
             try:
                 emotion_analyzer, emotion_warnings = build_emotion_analyzer("lexicon")
                 emotion = emotion_analyzer.predict(texts)

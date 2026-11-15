@@ -104,20 +104,13 @@ def _render_analysis_form(settings: dict) -> None:
     with st.form("analysis_settings_form"):
         left, right = st.columns(2)
         with left:
-            max_rows = st.number_input(
-                "Analysis row cap",
-                min_value=100,
-                max_value=100_000,
-                value=int(settings.get("max_rows", 5_000)),
-                step=100,
-                key="as_max_rows",
-                help="Above this cap, a reproducible random sample is analysed and a warning is added.",
-            )
+            max_rows = int(settings.get("max_rows", 150))
+            max_args_limit = max(100, max_rows)
             max_args = st.number_input(
                 "Argument extraction cap",
                 min_value=100,
-                max_value=20_000,
-                value=int(settings.get("max_argument_comments", 1_500)),
+                max_value=max_args_limit,
+                value=min(int(settings.get("max_argument_comments", 1_500)), max_args_limit),
                 step=100,
                 key="as_max_args",
                 help="Argument mining is the slowest stage. Cap it separately for very large datasets.",

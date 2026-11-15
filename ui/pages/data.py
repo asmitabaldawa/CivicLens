@@ -9,6 +9,7 @@ import streamlit as st
 
 from ui.components import (
     badge,
+    button_group,
     download_frame,
     empty_state,
     metric_row,
@@ -314,12 +315,35 @@ def _render_historical() -> None:
                 st.error(f"Could not read the historical file: {exc}")
 
 
+def _render_analysis_cap(settings: dict) -> None:
+    """Render the row cap selector using the shared editorial button group."""
+    selected = int(settings.get("max_rows", 150))
+    if selected not in {150, 5_000}:
+        selected = 150
+        settings["max_rows"] = selected
+        st.session_state["settings"] = settings
+    options = ["150 rows", "5,000 rows"]
+    selected_label = options[0] if selected == 150 else options[1]
+    if st.session_state.get("data_analysis_cap") not in options:
+        st.session_state["data_analysis_cap"] = selected_label
+    selected_label = button_group(
+        "data_analysis_cap",
+        options,
+        label="Analysis Cap",
+        horizontal=True,
+    )
+    chosen_rows = 150 if selected_label == options[0] else 5_000
+    if chosen_rows != int(settings.get("max_rows", 150)):
+        settings = dict(settings)
+        settings["max_rows"] = chosen_rows
+        st.session_state["settings"] = settings
+
+
 def _render_run_panel() -> None:
     df: pd.DataFrame | None = st.session_state.get("raw_df")
     profile = st.session_state.get("profile")
     results = get_results()
 
-    section("Run the analysis", "Structured evidence is produced locally before any LLM is involved.")
     job = st.session_state.get("analysis_job")
     if isinstance(job, dict):
         note(
@@ -332,6 +356,10 @@ def _render_run_panel() -> None:
     if st.session_state.get("analysis_error"):
         note(f"<strong>Analysis failed.</strong> {st.session_state['analysis_error']}", "danger")
 
+    settings = st.session_state.get("settings", {})
+    _render_analysis_cap(settings)
+    settings = st.session_state.get("settings", {})
+
     if df is None or profile is None or not profile.text_col:
         empty_state(
             "Nothing to analyse yet",
@@ -340,7 +368,6 @@ def _render_run_panel() -> None:
         )
         return
 
-    settings = st.session_state.get("settings", {})
     engine_labels = {
         "tfidf": "TF-IDF + Logistic Regression",
         "bm25": "BM25 + Logistic Regression",
@@ -352,7 +379,7 @@ def _render_run_panel() -> None:
             {"label": "Feedback rows", "value": f"{len(df):,}", "accent": PRIMARY},
             {"label": "Text column", "value": profile.text_col, "sub": "auto-detected", "accent": ACCENT},
             {"label": "Policy", "value": "Loaded" if st.session_state.get("policy_text") else "None", "accent": "#C46A2A"},
-            {"label": "Analysis cap", "value": f"{int(settings.get('max_rows', 5000)):,}", "sub": "rows", "accent": "#B3402F"},
+            {"label": "Analysis cap", "value": f"{int(settings.get('max_rows', 150)):,}", "sub": "rows", "accent": "#B3402F"},
         ]
     )
     st.write("")
