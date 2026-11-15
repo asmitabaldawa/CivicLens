@@ -16,7 +16,7 @@ from typing import Any, Iterable, Iterator
 from .evidence import build_evidence_bundle
 from .prompts import DEFAULT_REPORT_TYPE, build_messages
 
-_DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
+_DEFAULT_BASE_URL = "https://api.groq.com"
 
 # Candidates in rough preference order. The list is only a fallback: the client
 # first asks Groq which models the key can actually use.
@@ -92,6 +92,15 @@ class ReportResult:
     finish_reason: str | None = None
 
 
+def _normalize_base_url(value: str) -> str:
+    """Normalize Groq URLs for the SDK's own ``/openai/v1`` suffix."""
+    normalized = value.strip().rstrip("/")
+    suffix = "/openai/v1"
+    if normalized.lower().endswith(suffix):
+        normalized = normalized[: -len(suffix)].rstrip("/")
+    return normalized
+
+
 def _load_dotenv() -> None:
     try:
         from dotenv import load_dotenv
@@ -152,7 +161,9 @@ class GroqClient:
         _load_dotenv()
         self.api_key = (api_key or os.getenv("GROQ_API_KEY") or "").strip()
         self.requested_model = (model or os.getenv("GROQ_MODEL") or "").strip() or None
-        self.base_url = (base_url or os.getenv("GROQ_BASE_URL") or _DEFAULT_BASE_URL).strip()
+        self.base_url = _normalize_base_url(
+            base_url or os.getenv("GROQ_BASE_URL") or _DEFAULT_BASE_URL
+        )
         self.timeout = timeout
         self._client = None
         self._models: list[str] | None = None
@@ -463,13 +474,29 @@ class GroqClient:
             "{theme, why_surfaced, caution}), coordination_notes (list), limitations (list), "
             "review_questions (list). Use only evidence from the bundle."
         )
-        result = self.generate(
-            messages,
-            model=model,
-            temperature=0.2,
-            max_tokens=3_500,
-            json_mode=True,
-        )
+        try:
+            result = self.generate(
+                messages,
+                model=model,
+                temperature=0.2,
+                max_tokens=3_500,
+                json_mode=True,
+            )
+        except GroqError as exc:
+            # Groq models can support chat completions without supporting the
+            # optional response_format=json_object parameter. The prompt
+            # already requires one JSON object, so retry as plain text and
+            # parse the returned object below.
+            if exc.kind != "bad_request":
+                raise
+            self.warnings.append("The selected model does not support JSON mode; retried with prompt-guided JSON.")
+            result = self.generate(
+                messages,
+                model=model,
+                temperature=0.2,
+                max_tokens=3_500,
+                json_mode=False,
+            )
         try:
             payload = _extract_json(result.text)
         except GroqError:
