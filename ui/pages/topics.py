@@ -18,7 +18,6 @@ from ui.components import (
     topic_sentiment_chart,
 )
 from utils.state import get_results
-from utils.theme import MUTED, PRIMARY, SENTIMENT_COLORS
 
 
 def _render_themes(df: pd.DataFrame, topics, summary: dict) -> None:
@@ -73,7 +72,6 @@ def _render_themes(df: pd.DataFrame, topics, summary: dict) -> None:
                     f"Emotion: {row.get('emotion_label', 'n/a')}",
                     f"Constructiveness: {float(row.get('constructiveness_score', 0)):.2f}" if "constructiveness_score" in row else "",
                 ],
-                accent=SENTIMENT_COLORS.get(str(row.get("sentiment_label")), PRIMARY),
                 max_chars=480,
             )
         download_frame(subset, f"civiclens_topic_{selected}.csv", "Download this theme's comments", key=f"download_topic_{selected}")
@@ -95,25 +93,21 @@ def _render_temporal(temporal, summary: dict) -> None:
                 "label": "Date range",
                 "value": f"{meta.get('span_days', 0):.0f} days",
                 "sub": f"{meta.get('date_start', '—')} → {meta.get('date_end', '—')}",
-                "accent": PRIMARY,
             },
             {
                 "label": "Peak negative period",
                 "value": str(meta.get("peak_negative_period") or "—"),
                 "sub": f"{meta.get('peak_negative_share', 0):.1f}% negative",
-                "accent": "#B3402F",
             },
             {
                 "label": "Peak volume",
                 "value": f"{meta.get('peak_volume', 0):,}",
                 "sub": str(meta.get("peak_volume_period") or "—"),
-                "accent": "#C46A2A",
             },
             {
                 "label": "Change points",
                 "value": str(meta.get("n_change_points", 0)),
                 "sub": str(meta.get("frequency", "—")).replace("_", " "),
-                "accent": MUTED,
             },
         ]
     )
@@ -138,15 +132,14 @@ def _render_historical(historical) -> None:
     meta = historical.summary or {}
     metric_row(
         [
-            {"label": "Historical comments", "value": f"{meta.get('historical_comments', 0):,}", "accent": PRIMARY},
-            {"label": "Recurring concerns", "value": f"{meta.get('n_recurring', 0):,}", "accent": "#B3402F"},
+            {"label": "Historical comments", "value": f"{meta.get('historical_comments', 0):,}"},
+            {"label": "Recurring concerns", "value": f"{meta.get('n_recurring', 0):,}"},
             {
                 "label": "Current comments matched",
                 "value": f"{meta.get('matched', 0):,}",
                 "sub": f"{meta.get('matched_pct', 0):.1f}% of current",
-                "accent": "#C46A2A",
             },
-            {"label": "Similarity threshold", "value": f"{meta.get('threshold', 0):.2f}", "accent": MUTED},
+            {"label": "Similarity threshold", "value": f"{meta.get('threshold', 0):.2f}"},
         ]
     )
     st.write("")
@@ -190,15 +183,14 @@ def render() -> None:
     )
     metric_row(
         [
-            {"label": "Discovered themes", "value": f"{topics_summary.get('n_topics', 0):,}", "sub": str(topics_summary.get("method", "")), "accent": PRIMARY},
-            {"label": "Largest theme", "value": f"{(topics.topic_info[0]['share'] if topics and topics.topic_info else 0):.1f}%", "sub": (topics.topic_info[0].get("label", "—") if topics and topics.topic_info else "—"), "accent": "#C46A2A"},
+            {"label": "Discovered themes", "value": f"{topics_summary.get('n_topics', 0):,}", "sub": str(topics_summary.get("method", ""))},
+            {"label": "Largest theme", "value": f"{(topics.topic_info[0]['share'] if topics and topics.topic_info else 0):.1f}%", "sub": (topics.topic_info[0].get("label", "—") if topics and topics.topic_info else "—")},
             {
                 "label": "Negative peak",
                 "value": str((summary.get("temporal") or {}).get("peak_negative_period") or "—"),
                 "sub": f"{(summary.get('temporal') or {}).get('peak_negative_share', 0):.1f}%",
-                "accent": "#B3402F",
             },
-            {"label": "Historical data", "value": "Yes" if historical is not None else "No", "accent": "#B3402F"},
+            {"label": "Historical data", "value": "Yes" if historical is not None else "No"},
         ]
     )
     st.write("")

@@ -34,7 +34,7 @@ from .lexicon import (
     REASON_MARKERS,
     TRADEOFF_MARKERS,
 )
-from .preprocess import clean_text, count_numbers, count_words, tokenize
+from .preprocess import clean_text, count_numbers, tokenize
 
 LABELS = ("constructive", "low-information")
 SEED_PATH = Path(__file__).resolve().parent.parent / "data" / "sample" / "constructiveness_seed.csv"

@@ -21,7 +21,6 @@ from ui.components import (
     metric_row,
     note,
     page_heading,
-    plot,
     section,
 )
 from utils.state import (
@@ -29,16 +28,13 @@ from utils.state import (
     groq_api_key,
     groq_key_source,
     has_results,
-    navigate,
     ollama_base_url,
     ollama_base_url_source,
     ollama_model,
-    ollama_model_source,
     report_provider,
 )
 from utils.theme import (
     ACCENT,
-    BORDER,
     BRONZE,
     GOLD,
     INK,
@@ -49,6 +45,7 @@ from utils.theme import (
     TEXT,
     apply_plotly_theme,
 )
+
 
 _PROVIDER_ERRORS = (GroqError, OllamaError)
 _PROVIDER_NAMES = {"groq": "Groq", "ollama": "Ollama"}
@@ -140,6 +137,7 @@ def _render_provider_panel() -> None:
                 "Run `ollama serve` on this machine and pull a model such as `ollama pull llama3.2`. "
                 "No API key is used and the evidence never leaves the local machine."
             )
+
 
     with st.expander(f"{provider_label} model", expanded=False):
         c1, c2, c3 = st.columns([1, 1, 1.4])
@@ -459,24 +457,21 @@ def render() -> None:
     )
     metric_row(
         [
-            {"label": "Dominant sentiment", "value": dominant.title(), "sub": f"mean polarity {mean_polarity:+.2f}", "accent": PRIMARY},
+            {"label": "Dominant sentiment", "value": dominant.title(), "sub": f"mean polarity {mean_polarity:+.2f}"},
             {
                 "label": "Negative share",
                 "value": f"{percentages.get('negative', 0):.1f}%",
                 "sub": f"{counts.get('negative', 0)} of {counts.get('positive', 0) + counts.get('neutral', 0) + counts.get('negative', 0)} comments",
-                "accent": "#B3402F",
             },
             {
                 "label": "Constructive",
                 "value": f"{constructiveness.get('constructive_pct', 0):.1f}%",
                 "sub": f"{constructiveness.get('constructive', 0)} of {constructiveness.get('total', 0)} comments",
-                "accent": MUTED,
             },
             {
                 "label": "Possible spam clusters",
                 "value": f"{len(spam_clusters)}",
                 "sub": f"{coordination.get('n_clusters', 0)} similarity clusters found",
-                "accent": "#B3402F" if spam_clusters else MUTED,
             },
         ]
     )

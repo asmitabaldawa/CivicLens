@@ -1,4 +1,4 @@
-﻿"""TF-IDF vs Okapi BM25 comparison."""
+"""TF-IDF vs Okapi BM25 comparison."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from ui.components import (
     section,
 )
 from utils.state import get_results
-from utils.theme import INK_SCALE, MUTED, PRIMARY, STANCE_COLORS, apply_plotly_theme
+from utils.theme import INK_SCALE, MUTED, PRIMARY, apply_plotly_theme
 
 
 def _confusion(matrix, labels: list[str], title: str) -> go.Figure:
@@ -77,10 +77,10 @@ def _render_classification(bench: dict) -> None:
     winner = bench.get("winner_f1", "â€”")
     metric_row(
         [
-            {"label": "Winner on macro F1", "value": str(winner), "sub": f"gap {gap:+.3f} (BM25 âˆ’ TF-IDF)", "accent": PRIMARY},
-            {"label": "Rows used", "value": f"{bench.get('n_total', 0):,}", "sub": f"{bench.get('n_train', 0)} train / {bench.get('n_test', 0)} test", "accent": "#C46A2A"},
-            {"label": "Label source", "value": str(bench.get("label_source", "")), "sub": "targets for the comparison", "accent": "#B3402F"},
-            {"label": "Random seed", "value": "42", "sub": "same split for both", "accent": MUTED},
+            {"label": "Winner on macro F1", "value": str(winner), "sub": f"gap {gap:+.3f} (BM25 âˆ’ TF-IDF)"},
+            {"label": "Rows used", "value": f"{bench.get('n_total', 0):,}", "sub": f"{bench.get('n_train', 0)} train / {bench.get('n_test', 0)} test"},
+            {"label": "Label source", "value": str(bench.get("label_source", "")), "sub": "targets for the comparison"},
+            {"label": "Random seed", "value": "42", "sub": "same split for both"},
         ]
     )
     st.write("")
@@ -141,10 +141,10 @@ def _render_retrieval(bench: dict) -> None:
         return
     metric_row(
         [
-            {"label": "Queries", "value": f"{bench.get('n_queries', 0):,}", "accent": PRIMARY},
-            {"label": "Documents", "value": f"{bench.get('n_documents', 0):,}", "accent": "#C46A2A"},
-            {"label": "Query dropout", "value": f"{bench.get('dropout_pct', 0):.0f}%", "sub": "tokens removed", "accent": "#B3402F"},
-            {"label": "Metric", "value": "MRR + recall@k", "accent": MUTED},
+            {"label": "Queries", "value": f"{bench.get('n_queries', 0):,}"},
+            {"label": "Documents", "value": f"{bench.get('n_documents', 0):,}"},
+            {"label": "Query dropout", "value": f"{bench.get('dropout_pct', 0):.0f}%", "sub": "tokens removed"},
+            {"label": "Metric", "value": "MRR + recall@k"},
         ]
     )
     st.write("")

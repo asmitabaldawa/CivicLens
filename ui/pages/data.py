@@ -21,7 +21,7 @@ from utils.data_loader import (
     load_sample_policy,
     read_uploaded_file,
 )
-from utils.profiler import apply_overrides, describe_availability, infer_text_column, normalize_sentiment_labels
+from utils.profiler import describe_availability, infer_text_column, normalize_sentiment_labels
 from utils.state import (
     clear_analysis,
     get_results,
@@ -32,8 +32,7 @@ from utils.state import (
     set_policy,
     start_job,
 )
-from utils.theme import ACCENT, MUTED, PRIMARY, SENTIMENT_COLORS
-
+from utils.theme import MUTED
 _ROLE_LABELS = {
     "text": "Feedback text (required)",
     "date": "Date / timestamp",
@@ -148,10 +147,10 @@ def _render_preview() -> None:
     quality = profile.to_dict() if profile is not None else {}
     metric_row(
         [
-            {"label": "Rows", "value": f"{len(df):,}", "accent": PRIMARY},
-            {"label": "Columns", "value": f"{len(df.columns):,}", "accent": ACCENT},
-            {"label": "Duplicate rows", "value": f"{quality.get('duplicate_rows', 0):,}", "accent": "#B3402F"},
-            {"label": "Missing cells", "value": f"{quality.get('missing_cells', 0):,}", "accent": "#B3402F"},
+            {"label": "Rows", "value": f"{len(df):,}"},
+            {"label": "Columns", "value": f"{len(df.columns):,}"},
+            {"label": "Duplicate rows", "value": f"{quality.get('duplicate_rows', 0):,}"},
+            {"label": "Missing cells", "value": f"{quality.get('missing_cells', 0):,}"},
         ]
     )
     st.write("")
@@ -368,10 +367,10 @@ def _render_run_panel() -> None:
 
     metric_row(
         [
-            {"label": "Feedback rows", "value": f"{len(df):,}", "accent": PRIMARY},
-            {"label": "Text column", "value": profile.text_col, "sub": "auto-detected", "accent": ACCENT},
-            {"label": "Policy", "value": "Loaded" if st.session_state.get("policy_text") else "None", "accent": "#C46A2A"},
-            {"label": "Analysis cap", "value": f"{int(settings.get('max_rows', 150)):,}", "sub": "rows", "accent": "#B3402F"},
+            {"label": "Feedback rows", "value": f"{len(df):,}"},
+            {"label": "Text column", "value": profile.text_col, "sub": "auto-detected"},
+            {"label": "Policy", "value": "Loaded" if st.session_state.get("policy_text") else "None"},
+            {"label": "Analysis cap", "value": f"{int(settings.get('max_rows', 150)):,}", "sub": "rows"},
         ]
     )
     if not profile.date_col:

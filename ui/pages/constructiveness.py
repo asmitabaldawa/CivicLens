@@ -86,7 +86,6 @@ def _render_overview(df: pd.DataFrame, result, summary: dict) -> None:
             comment_block(
                 row.get("analysis_text", ""),
                 [f"score {float(row.get('constructiveness_score', 0)):.2f}", str(row.get("constructiveness_reasons", ""))[:150]],
-                accent="#C46A2A",
                 max_chars=360,
             )
         if len(negative_constructive) == 0:
@@ -97,7 +96,6 @@ def _render_overview(df: pd.DataFrame, result, summary: dict) -> None:
             comment_block(
                 row.get("analysis_text", ""),
                 [f"score {float(row.get('constructiveness_score', 0)):.2f}"],
-                accent="#B3402F",
                 max_chars=360,
             )
         if len(low_info_negative) == 0:
@@ -131,7 +129,6 @@ def _render_explore(df: pd.DataFrame, result) -> None:
                 f"score {float(row.get('constructiveness_score', 0)):.2f}",
                 str(row.get("constructiveness_reasons", ""))[:180],
             ],
-            accent="#C46A2A" if row.get("constructive_label") == "constructive" else "#D8CFBE",
             max_chars=480,
         )
 
@@ -144,10 +141,10 @@ def _render_calibration(result) -> None:
     section("Seed-classifier calibration", f"{calibration.get('n', 0)} labelled seed examples · {calibration.get('folds', 0)}-fold cross-validation")
     metric_row(
         [
-            {"label": "Accuracy", "value": f"{calibration.get('accuracy', 0):.3f}", "accent": PRIMARY},
-            {"label": "Macro precision", "value": f"{calibration.get('precision_macro', 0):.3f}", "accent": "#C46A2A"},
-            {"label": "Macro recall", "value": f"{calibration.get('recall_macro', 0):.3f}", "accent": "#B3402F"},
-            {"label": "Macro F1", "value": f"{calibration.get('f1_macro', 0):.3f}", "accent": "#2E7D5B"},
+            {"label": "Accuracy", "value": f"{calibration.get('accuracy', 0):.3f}"},
+            {"label": "Macro precision", "value": f"{calibration.get('precision_macro', 0):.3f}"},
+            {"label": "Macro recall", "value": f"{calibration.get('recall_macro', 0):.3f}"},
+            {"label": "Macro F1", "value": f"{calibration.get('f1_macro', 0):.3f}"},
         ]
     )
     st.write("")
@@ -249,15 +246,14 @@ def render() -> None:
     )
     metric_row(
         [
-            {"label": "Constructive", "value": f"{constructive.get('constructive_pct', 0):.1f}%", "sub": f"{constructive.get('constructive', 0):,} comments", "accent": "#C46A2A"},
+            {"label": "Constructive", "value": f"{constructive.get('constructive_pct', 0):.1f}%", "sub": f"{constructive.get('constructive', 0):,} comments"},
             {
                 "label": "Negative but constructive",
                 "value": f"{constructive.get('constructive_negative', 0):,}",
                 "sub": "criticism with reasoning",
-                "accent": "#2E7D5B",
             },
-            {"label": "Low-information", "value": f"{constructive.get('low_information_pct', 0):.1f}%", "sub": f"{constructive.get('low_information', 0):,} comments", "accent": "#B3402F"},
-            {"label": "Seed macro F1", "value": f"{(constructive.get('calibration') or {}).get('f1_macro', 0):.2f}", "sub": "internal calibration", "accent": PRIMARY},
+            {"label": "Low-information", "value": f"{constructive.get('low_information_pct', 0):.1f}%", "sub": f"{constructive.get('low_information', 0):,} comments"},
+            {"label": "Seed macro F1", "value": f"{(constructive.get('calibration') or {}).get('f1_macro', 0):.2f}", "sub": "internal calibration"},
         ]
     )
     st.write("")

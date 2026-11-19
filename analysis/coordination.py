@@ -21,7 +21,6 @@ from sklearn.metrics.pairwise import linear_kernel
 from sklearn.neighbors import NearestNeighbors
 
 from .bm25 import BM25Vectorizer
-from .lexicon import LOW_INFO_MARKERS
 from .preprocess import tokenize
 from .sentiment import SENTIMENT_LABELS
 

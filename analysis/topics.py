@@ -331,20 +331,6 @@ def add_topic_columns(df: pd.DataFrame, result: TopicResult) -> pd.DataFrame:
     return frame
 
 
-def topic_sentiment_table(result: TopicResult) -> pd.DataFrame:
-    rows = []
-    for item in result.topic_info:
-        row = {
-            "Topic": item["label"],
-            "Comments": item["size"],
-            "Share %": item["share"],
-        }
-        for label in SENTIMENT_LABELS:
-            row[label.title() + " %"] = item["sentiment"].get(label, 0.0)
-        rows.append(row)
-    return pd.DataFrame(rows)
-
-
 def summarize_topics(result: TopicResult) -> dict:
     largest = max(result.topic_info, key=lambda item: item["size"]) if result.topic_info else None
     return {

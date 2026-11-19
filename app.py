@@ -9,18 +9,14 @@ os.environ.setdefault("PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION", "python")
 
 import streamlit as st
 
-from ui.components import esc, monitor_analysis_job, section
+from ui.components import monitor_analysis_job, section
 from utils.app_control import ensure_pid_file, request_shutdown, reset_session
 from utils.logging import setup_logging
 from utils.state import (
     PAGE_TITLES,
     PAGES,
-    groq_api_key,
-    groq_key_source,
     init_state,
     navigate,
-    ollama_base_url_source,
-    report_provider,
 )
 from utils.theme import inject_css
 
@@ -111,56 +107,6 @@ def _top_bar() -> None:
     with st.container(key="topbar"):
         _top_bar_content()
 
-
-
-def _sidebar_status() -> None:
-    df = st.session_state.get("raw_df")
-    results = st.session_state.get("results")
-    job = st.session_state.get("analysis_job")
-    key = groq_api_key()
-
-    if isinstance(job, dict):
-        completed, total, label = job.get("progress", (0, 1, "Working"))
-        percent = int(round(100 * completed / max(1, total)))
-        analysis, analysis_tone = f"Running · {percent}%", "is-live"
-    elif results is not None:
-        analysis, analysis_tone = "Ready", ""
-    else:
-        analysis, analysis_tone = "Not run", "is-muted"
-
-    rows = f"{len(df):,}" if df is not None else "—"
-    dataset = st.session_state.get("dataset_name") or "none loaded"
-    policy = "loaded" if st.session_state.get("policy_text") else "none"
-    provider = report_provider()
-    if provider == "ollama":
-        reporting, reporting_tone = "ollama · local", ""
-    elif key:
-        reporting, reporting_tone = "groq · configured", ""
-    else:
-        reporting, reporting_tone = "offline fallback", "is-muted"
-
-    def line(label: str, value: str, tone: str = "") -> str:
-        classes = f" {tone}".strip()
-        return (
-            f'<div class="cl-status-row"><span>{esc(label)}</span>'
-            f'<span class="{classes}">{esc(value)}</span></div>'
-        )
-
-    st.markdown('<div class="cl-nav-label">Current session</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="cl-status">'
-        + line("Dataset", dataset)
-        + line("Rows", rows)
-        + line("Analysis", analysis, analysis_tone)
-        + line("Policy", policy, "" if policy == "loaded" else "is-muted")
-        + line("Reporting", reporting, reporting_tone)
-        + "</div>",
-        unsafe_allow_html=True,
-    )
-    if provider == "ollama":
-        st.caption(f"Ollama URL source: {ollama_base_url_source()}.")
-    elif key:
-        st.caption(f"Key source: {groq_key_source()}.")
 
 
 def _toast() -> None:

@@ -18,7 +18,7 @@ from ui.components import (
     section,
 )
 from utils.state import get_results
-from utils.theme import MUTED, PRIMARY, SENTIMENT_COLORS, STANCE_COLORS, apply_plotly_theme
+from utils.theme import MUTED, PRIMARY, STANCE_COLORS, apply_plotly_theme
 
 
 def _stance_chart(clause: dict) -> go.Figure:
@@ -84,7 +84,6 @@ def _render_clause(df: pd.DataFrame, clause: dict) -> None:
                     f"sentiment {row.get('sentiment_label', 'n/a')}",
                     f"stance {row.get('clause_stance', 'n/a')}",
                 ],
-                accent=STANCE_COLORS.get(str(row.get("clause_stance")), PRIMARY),
                 max_chars=480,
             )
 
@@ -122,15 +121,14 @@ def render() -> None:
 
     metric_row(
         [
-            {"label": "Extracted clauses", "value": f"{summary.get('n_clauses', 0):,}", "accent": PRIMARY},
+            {"label": "Extracted clauses", "value": f"{summary.get('n_clauses', 0):,}"},
             {
                 "label": "Comments mapped",
                 "value": f"{summary.get('n_mapped', 0):,}",
                 "sub": f"{summary.get('pct_mapped', 0):.1f}% of analysed",
-                "accent": "#C46A2A",
             },
-            {"label": "Most discussed", "value": str(summary.get("top_clause") or "—"), "sub": str(summary.get("top_clause_title") or "")[:44], "accent": "#B3402F"},
-            {"label": "Most opposed", "value": str(summary.get("most_opposed_clause") or "—"), "sub": str(summary.get("method", "")), "accent": MUTED},
+            {"label": "Most discussed", "value": str(summary.get("top_clause") or "—"), "sub": str(summary.get("top_clause_title") or "")[:44]},
+            {"label": "Most opposed", "value": str(summary.get("most_opposed_clause") or "—"), "sub": str(summary.get("method", ""))},
         ]
     )
     st.write("")

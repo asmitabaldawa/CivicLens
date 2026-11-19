@@ -68,10 +68,3 @@ def encode(
     return np.asarray(embeddings, dtype=float)
 
 
-def cosine_similarity_matrix(embeddings: np.ndarray) -> np.ndarray:
-    """Row-normalised cosine similarity between embedded texts."""
-    embeddings = np.asarray(embeddings, dtype=float)
-    norms = np.linalg.norm(embeddings, axis=1, keepdims=True)
-    norms = np.where(norms == 0, 1.0, norms)
-    normalized = embeddings / norms
-    return np.clip(normalized @ normalized.T, -1.0, 1.0)

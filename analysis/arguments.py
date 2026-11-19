@@ -310,24 +310,6 @@ def _build_graph(clusters: list[dict], max_claims: int = 24) -> dict:
     return {"nodes": list(nodes.values()), "edges": edges}
 
 
-def argument_table(claims: Sequence[dict]) -> list[dict]:
-    rows = []
-    for claim in claims:
-        if "claim_cluster" not in claim:
-            continue
-        rows.append(
-            {
-                "Claim cluster": int(claim["claim_cluster"]),
-                "Claim": claim["claim"],
-                "Reason(s)": " | ".join(claim["reasons"]) if claim["reasons"] else "—",
-                "Stance": claim["stance"],
-                "Sentiment": claim["sentiment"],
-                "Clause": claim["clause_id"] or "—",
-            }
-        )
-    return rows
-
-
 def build_networkx_graph(clusters: Sequence[dict]):
     """Build a NetworkX DiGraph from argument clusters.
 
@@ -380,5 +362,4 @@ __all__ = [
     "_STANCE_ORDER",
     "build_networkx_graph",
     "extract_arguments",
-    "argument_table",
 ]

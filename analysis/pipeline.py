@@ -5,8 +5,7 @@ from __future__ import annotations
 import time
 import threading
 from datetime import datetime, timezone
-from typing import Callable, Sequence
-
+from typing import Callable
 import numpy as np
 import pandas as pd
 

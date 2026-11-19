@@ -6,6 +6,8 @@ import json
 
 import streamlit as st
 
+from utils.theme import FAINT, MUTED
+
 from llm import (
     GroqError,
     OllamaError,
@@ -18,7 +20,6 @@ from llm import (
 )
 from ui.components import (
     button_group,
-    download_frame,
     empty_state,
     metric_row,
     note,
@@ -30,15 +31,11 @@ from utils.state import (
     groq_api_key,
     groq_key_source,
     has_results,
-    navigate,
     ollama_base_url,
     ollama_base_url_source,
     ollama_model,
-    ollama_model_source,
     report_provider,
 )
-from utils.theme import FAINT, MUTED, PRIMARY
-
 _REPORT_CHOICES = list(REPORT_TYPES.keys())
 _PROVIDER_ERRORS = (GroqError, OllamaError)
 _PROVIDER_NAMES = {"groq": "Groq", "ollama": "Ollama"}
@@ -370,10 +367,10 @@ def render() -> None:
     )
     metric_row(
         [
-            {"label": "Evidence size", "value": f"{len(evidence_text):,}", "sub": "characters in the prompt bundle", "accent": PRIMARY},
-            {"label": "Rows represented", "value": f"{results.get('n_analyzed', 0):,}", "sub": "aggregated, not raw upload", "accent": MUTED},
-            {"label": "Warnings carried", "value": f"{len(bundle.get('warnings', [])):,}", "sub": "ethical and method notes", "accent": FAINT},
-            {"label": "Reporting backend", "value": f"{_provider_name()} + offline", "sub": "fallback always available", "accent": MUTED},
+            {"label": "Evidence size", "value": f"{len(evidence_text):,}", "sub": "characters in the prompt bundle"},
+            {"label": "Rows represented", "value": f"{results.get('n_analyzed', 0):,}", "sub": "aggregated, not raw upload"},
+            {"label": "Warnings carried", "value": f"{len(bundle.get('warnings', [])):,}", "sub": "ethical and method notes"},
+            {"label": "Reporting backend", "value": f"{_provider_name()} + offline", "sub": "fallback always available"},
         ]
     )
     st.write("")

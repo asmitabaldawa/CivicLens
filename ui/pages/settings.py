@@ -20,7 +20,6 @@ from utils.state import (
     ollama_model_source,
     report_provider,
 )
-from utils.theme import ACCENT, MUTED, PRIMARY
 
 _SENTIMENT_BACKENDS = {
     "tfidf": "TF-IDF + Logistic Regression (needs labels)",
@@ -547,20 +546,17 @@ def _render_application() -> None:
                 "label": "Dataset",
                 "value": f"{len(df):,} rows" if df is not None else "None",
                 "sub": st.session_state.get("dataset_name") or "load a file or demo",
-                "accent": PRIMARY,
             },
-            {"label": "Analysis", "value": analysis_value, "sub": analysis_sub, "accent": ACCENT},
+            {"label": "Analysis", "value": analysis_value, "sub": analysis_sub},
             {
                 "label": "Reporting",
                 "value": reporting_value,
                 "sub": reporting_sub,
-                "accent": ACCENT,
             },
             {
                 "label": "Policy",
                 "value": "Loaded" if st.session_state.get("policy_text") else "None",
                 "sub": st.session_state.get("policy_name") or "clause mapping optional",
-                "accent": MUTED,
             },
         ]
     )
@@ -655,25 +651,21 @@ def render() -> None:
                 "label": "Sentiment",
                 "value": _SENTIMENT_BACKENDS.get(str(settings.get("sentiment_backend", "tfidf")), "—").split(" (")[0],
                 "sub": "next run",
-                "accent": PRIMARY,
             },
             {
                 "label": "Similarity",
                 "value": str(settings.get("similarity_method", "tfidf")).upper(),
                 "sub": "clusters and clauses",
-                "accent": ACCENT,
             },
             {
                 "label": "Row cap",
                 "value": f"{int(settings.get('max_rows', 5000)):,}",
                 "sub": "reproducible sampling above this",
-                "accent": MUTED,
             },
             {
                 "label": "Reporting",
                 "value": reporting_value,
                 "sub": reporting_sub,
-                "accent": ACCENT,
             },
         ]
     )

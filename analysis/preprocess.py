@@ -5,7 +5,6 @@ from __future__ import annotations
 import html
 import re
 import unicodedata
-from typing import Iterable
 
 import pandas as pd
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
@@ -179,16 +178,8 @@ def split_paragraphs(text: object, min_chars: int = 40) -> list[str]:
     return lines or ([re.sub(r"\s+", " ", cleaned).strip()] if cleaned.strip() else [])
 
 
-def normalized_series(values: Iterable[object]) -> list[str]:
-    return [normalize_text(value) for value in values]
-
-
 def count_numbers(text: object) -> int:
     return len(_NUMBER_RE.findall(clean_text(text)))
-
-
-def count_words(text: object) -> int:
-    return len(tokenize(text))
 
 
 def truncate(text: object, max_chars: int = 240) -> str:
@@ -199,22 +190,6 @@ def truncate(text: object, max_chars: int = 240) -> str:
 
 
 # --------------------------------------------------------------------------- duplicates
-def drop_duplicate_records(
-    frame: pd.DataFrame,
-    subset: list[str] | None = None,
-    keep: str = "first",
-) -> tuple[pd.DataFrame, int]:
-    """Remove duplicate records, returning the cleaned frame and the count dropped.
-
-    When ``subset`` is None, full-row duplicates are removed. Otherwise only the
-    listed columns are considered (useful for detecting the same comment submitted
-    under different author IDs or timestamps).
-    """
-    before = len(frame)
-    cleaned = frame.drop_duplicates(subset=subset, keep=keep)
-    return cleaned, before - len(cleaned)
-
-
 # --------------------------------------------------------------------------- timestamps
 def normalize_timestamp(value: object) -> str | None:
     """Parse a timestamp into ISO-8601 (YYYY-MM-DD) or return None when unparseable."""

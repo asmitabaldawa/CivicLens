@@ -120,5 +120,3 @@ def request_shutdown(delay: float = 0.8) -> None:
     threading.Thread(target=_terminate, args=(delay,), name="civiclens-shutdown", daemon=True).start()
 
 
-def shutdown_available() -> bool:
-    return True

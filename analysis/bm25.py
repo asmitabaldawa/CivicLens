@@ -20,7 +20,7 @@ import numpy as np
 from scipy import sparse
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity, linear_kernel
+from sklearn.metrics.pairwise import cosine_similarity
 from sklearn.preprocessing import normalize
 
 from .preprocess import tokenize
@@ -255,6 +255,3 @@ def top_k_from_scores(
     return [(int(idx), float(scores[idx])) for idx in order if np.isfinite(scores[idx])]
 
 
-def similarity_matrix(vectors: sparse.spmatrix) -> np.ndarray:
-    """Cosine similarity for already-normalised sparse vectors."""
-    return np.asarray(linear_kernel(vectors, vectors), dtype=float)

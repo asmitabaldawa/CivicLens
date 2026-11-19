@@ -296,10 +296,6 @@ def load_sample_policy() -> str:
     return path.read_text(encoding="utf-8")
 
 
-def load_constructiveness_seed() -> pd.DataFrame:
-    return load_sample_frame("constructiveness_seed")
-
-
 def list_supported_extensions() -> list[str]:
     return sorted(SUPPORTED_EXTENSIONS)
 

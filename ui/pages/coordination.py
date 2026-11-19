@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -20,7 +19,7 @@ from ui.components import (
     similarity_histogram,
 )
 from utils.state import get_results
-from utils.theme import INK_SCALE, MUTED, PRIMARY, SENTIMENT_COLORS, apply_plotly_theme
+from utils.theme import INK_SCALE, apply_plotly_theme
 
 
 def _cluster_frame(cluster: dict) -> pd.DataFrame:
@@ -90,15 +89,14 @@ def render() -> None:
 
     metric_row(
         [
-            {"label": "Potential clusters", "value": f"{summary.get('n_clusters', 0):,}", "accent": PRIMARY},
+            {"label": "Potential clusters", "value": f"{summary.get('n_clusters', 0):,}"},
             {
                 "label": "Comments in a cluster",
                 "value": f"{summary.get('flagged_comments', 0):,}",
                 "sub": f"{summary.get('pct_flagged', 0):.1f}% of analysed comments",
-                "accent": "#C46A2A",
             },
-            {"label": "Elevated-similarity clusters", "value": f"{summary.get('elevated_clusters', 0):,}", "accent": "#B3402F"},
-            {"label": "Similarity threshold", "value": f"{summary.get('threshold', 0):.2f}", "sub": str(summary.get("method", "TF-IDF")), "accent": MUTED},
+            {"label": "Elevated-similarity clusters", "value": f"{summary.get('elevated_clusters', 0):,}"},
+            {"label": "Similarity threshold", "value": f"{summary.get('threshold', 0):.2f}", "sub": str(summary.get("method", "TF-IDF"))},
         ]
     )
     st.write("")
@@ -157,7 +155,7 @@ def render() -> None:
                     for column in ("author_id", "date", "region", "channel"):
                         if column in df.columns and pd.notna(row.get(column)):
                             meta.append(f"{column}: {row.get(column)}")
-                    comment_block(row.get("analysis_text", ""), meta, accent="#C46A2A", max_chars=440)
+                    comment_block(row.get("analysis_text", ""), meta, max_chars=440)
 
         section("All comments in this cluster", "Use the original text and metadata for human review.")
         indices = [int(index) for index in cluster.get("representative_indices", [])]

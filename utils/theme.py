@@ -34,16 +34,8 @@ _TONE_NEUTRAL = "#B9A98F"   # light bronze — neutral chart series
 
 # Aliases kept for the existing chart/component call sites.
 PRIMARY = GOLD
-PRIMARY_DARK = PALE
 ACCENT = GOLD
-ACCENT_DARK = PALE
-BORDER = BRONZE
-SOFT = SURFACE
-CANVAS = INK
 FAINT = BRONZE
-POSITIVE = LIGHT
-NEGATIVE = BRONZE
-NEUTRAL = MUTED
 
 # Chart neutrals use their own bronze step; MUTED stays light so UI text reads well.
 SENTIMENT_COLORS = {"positive": LIGHT, "neutral": _TONE_NEUTRAL, "negative": BRONZE}
@@ -66,7 +58,6 @@ STANCE_COLORS = {
     "Neutral": _TONE_NEUTRAL,
 }
 CATEGORICAL = [LIGHT, PALE, _TONE_1, MUTED, _TONE_2, _TONE_3, BRONZE, _TONE_4]
-GRAY_RAMP = [LIGHT, PALE, MUTED, _TONE_2, BRONZE, _TONE_4, INK]
 
 INK_SCALE = [[0, CARD], [0.5, BRONZE], [1, GOLD]]
 ACCENT_SCALE = [[0, SURFACE], [0.5, BRONZE], [1, LIGHT]]

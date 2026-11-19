@@ -6,26 +6,23 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from utils.state import get_results
+
 from ui.components import (
     comment_block,
     download_frame,
     empty_state,
     metric_row,
-    note,
     page_heading,
     plot,
-    section,
 )
-from utils.state import get_results
 from utils.theme import (
-    ACCENT,
     BRONZE,
     GOLD,
     INK_SCALE,
     MUTED,
     PALE,
     PRIMARY,
-    SENTIMENT_COLORS,
     apply_plotly_theme,
 )
 
@@ -83,10 +80,10 @@ def render() -> None:
     topics = list(blindspots.topics)
     metric_row(
         [
-            {"label": "Themes scored", "value": f"{summary.get('n_topics_scored', len(topics)):,}", "accent": PRIMARY},
-            {"label": "Surfaced for review", "value": f"{summary.get('n_surfaced', 0):,}", "accent": ACCENT},
-            {"label": "Top score", "value": f"{summary.get('top_score', 0):.3f}", "sub": str(summary.get("top_topic") or "—"), "accent": "#B3402F"},
-            {"label": "Distinct outliers", "value": f"{summary.get('n_outliers', 0):,}", "sub": "not assigned a theme", "accent": "#C46A2A"},
+            {"label": "Themes scored", "value": f"{summary.get('n_topics_scored', len(topics)):,}"},
+            {"label": "Surfaced for review", "value": f"{summary.get('n_surfaced', 0):,}"},
+            {"label": "Top score", "value": f"{summary.get('top_score', 0):.3f}", "sub": str(summary.get("top_topic") or "—")},
+            {"label": "Distinct outliers", "value": f"{summary.get('n_outliers', 0):,}", "sub": "not assigned a theme"},
         ]
     )
     st.write("")
@@ -126,7 +123,6 @@ def render() -> None:
                         comment_block(
                             row.get("analysis_text", ""),
                             [f"sentiment {row.get('sentiment_label', 'n/a')}", f"constructiveness {float(row.get('constructiveness_score', 0)):.2f}"],
-                            accent="#C46A2A",
                             max_chars=330,
                         )
                 if item.get("clause_focus"):
@@ -134,6 +130,8 @@ def render() -> None:
                         "Clauses: "
                         + ", ".join(f"{entry.get('clause_id')} ({entry.get('count')})" for entry in item.get("clause_focus", [])[:5])
                     )
+
+
         table = pd.DataFrame(
             [
                 {

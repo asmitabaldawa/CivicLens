@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import html
-from typing import Iterable, Sequence
+from typing import Sequence
 
 import numpy as np
 import pandas as pd
@@ -11,22 +11,19 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from utils.state import PAGE_TITLES, navigate
+from utils.state import navigate
+
 from utils.theme import (
     ACCENT,
     ACCENT_SCALE,
-    BORDER,
     BRONZE,
-    CATEGORICAL,
     EMOTION_COLORS,
     GOLD,
     INK,
     MUTED,
     PALE,
-    PRIMARY,
     SENTIMENT_COLORS,
     STANCE_COLORS,
-    TEXT,
     apply_plotly_theme,
 )
 
@@ -122,11 +119,7 @@ def note(text: str, kind: str = "info") -> None:
     st.markdown(f'<div class="cl-note {esc(kind)}">{text}</div>', unsafe_allow_html=True)
 
 
-def metric_card(
-    label: str, value: str, sub: str | None = None, accent: str = PRIMARY, *, icon: str | None = None
-) -> None:
-    # `accent` is kept for API compatibility; metrics share one gold value style.
-    del accent
+def metric_card(label: str, value: str, sub: str | None = None, *, icon: str | None = None) -> None:
     icon_html = f'<span class="cl-metric-icon">{esc(icon)}</span>' if icon else ""
     sub_html = f'<div class="cl-metric-sub">{esc(sub)}</div>' if sub else ""
     st.markdown(
@@ -139,6 +132,7 @@ def metric_card(
     )
 
 
+
 def metric_row(items: Sequence[dict]) -> None:
     if not items:
         return
@@ -149,14 +143,11 @@ def metric_row(items: Sequence[dict]) -> None:
                 item.get("label", ""),
                 item.get("value", "—"),
                 item.get("sub"),
-                item.get("accent", PRIMARY),
                 icon=item.get("icon"),
             )
 
 
-def comment_block(text: str, meta: Sequence[str] | None = None, accent: str = PRIMARY, max_chars: int = 700) -> None:
-    # `accent` is kept for API compatibility; comments use a neutral hairline.
-    del accent
+def comment_block(text: str, meta: Sequence[str] | None = None, max_chars: int = 700) -> None:
     value = " ".join(str(text or "").split())
     if len(value) > max_chars:
         value = value[: max_chars - 1].rstrip() + "…"

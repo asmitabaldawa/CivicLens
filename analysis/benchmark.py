@@ -14,7 +14,6 @@ The UI explains both limitations next to the numbers.
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
 from typing import Sequence
 
 import numpy as np

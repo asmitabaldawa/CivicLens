@@ -18,7 +18,7 @@ from ui.components import (
     section,
 )
 from utils.state import get_results
-from utils.theme import MUTED, PRIMARY, STANCE_COLORS, apply_plotly_theme
+from utils.theme import MUTED, STANCE_COLORS, apply_plotly_theme
 
 
 def _stance_bar(cluster: dict) -> go.Figure:
@@ -62,10 +62,10 @@ def render() -> None:
 
     metric_row(
         [
-            {"label": "Claims extracted", "value": f"{summary.get('n_claims', 0):,}", "accent": PRIMARY},
-            {"label": "Claim clusters", "value": f"{summary.get('n_clusters', 0):,}", "accent": "#C46A2A"},
-            {"label": "Claims with reasons", "value": f"{summary.get('n_with_reasons', 0):,}", "accent": "#B3402F"},
-            {"label": "Support vs oppose", "value": f"{summary.get('support', 0)} / {summary.get('oppose', 0)}", "sub": "claim-level stance", "accent": MUTED},
+            {"label": "Claims extracted", "value": f"{summary.get('n_claims', 0):,}"},
+            {"label": "Claim clusters", "value": f"{summary.get('n_clusters', 0):,}"},
+            {"label": "Claims with reasons", "value": f"{summary.get('n_with_reasons', 0):,}"},
+            {"label": "Support vs oppose", "value": f"{summary.get('support', 0)} / {summary.get('oppose', 0)}", "sub": "claim-level stance"},
         ]
     )
     st.write("")
@@ -158,6 +158,5 @@ def render() -> None:
                         f"stance {cluster.get('dominant_stance', 'n/a')}",
                         f"sentiment {row.get('sentiment_label', 'n/a')}",
                     ],
-                    accent=STANCE_COLORS.get(str(cluster.get("dominant_stance")), PRIMARY),
                     max_chars=440,
                 )

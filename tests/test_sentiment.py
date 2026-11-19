@@ -7,13 +7,13 @@ import pytest
 from analysis.sentiment import (
     DistilbertSentimentAnalyzer,
     RoberTaSentimentAnalyzer,
-    SENTIMENT_LABELS,
     SklearnSentimentAnalyzer,
     add_sentiment_columns,
     build_sentiment_analyzer,
     sentiment_statistics_by,
     summarize_sentiment,
 )
+
 
 TRAIN_TEXTS = [
     "Thank you, the new bus shelter is excellent and very useful.",

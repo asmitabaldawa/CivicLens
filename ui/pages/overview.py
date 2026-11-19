@@ -20,7 +20,7 @@ from ui.components import (
     sentiment_donut,
 )
 from utils.state import get_results
-from utils.theme import INK_SCALE, MUTED, PRIMARY, SENTIMENT_COLORS, apply_plotly_theme
+from utils.theme import INK_SCALE, MUTED, SENTIMENT_COLORS, apply_plotly_theme
 
 
 def _emotion_heatmap(frame: pd.DataFrame) -> go.Figure:
@@ -194,8 +194,7 @@ def _render_explorer(df: pd.DataFrame, profile) -> None:
                 meta.append(f"Theme: {row.get('topic_label')}")
             if "constructiveness_score" in row:
                 meta.append(f"Constructiveness: {float(row.get('constructiveness_score', 0)):.2f}")
-            accent = SENTIMENT_COLORS.get(str(row.get("sentiment_label")), PRIMARY)
-            comment_block(row.get("analysis_text", ""), meta, accent=accent, max_chars=500)
+            comment_block(row.get("analysis_text", ""), meta, max_chars=500)
 
 
 def render(focus: str | None = None) -> None:
@@ -223,25 +222,21 @@ def render(focus: str | None = None) -> None:
                 "label": "Negative share",
                 "value": f"{(sentiment.get('percentages') or {}).get('negative', 0):.1f}%",
                 "sub": f"{(sentiment.get('counts') or {}).get('negative', 0):,} comments",
-                "accent": "#B3402F",
             },
             {
                 "label": "Positive share",
                 "value": f"{(sentiment.get('percentages') or {}).get('positive', 0):.1f}%",
                 "sub": f"{(sentiment.get('counts') or {}).get('positive', 0):,} comments",
-                "accent": "#2E7D5B",
             },
             {
                 "label": "Neutral share",
                 "value": f"{(sentiment.get('percentages') or {}).get('neutral', 0):.1f}%",
                 "sub": f"{(sentiment.get('counts') or {}).get('neutral', 0):,} comments",
-                "accent": MUTED,
             },
             {
                 "label": "Constructive",
                 "value": f"{constructiveness.get('constructive_pct', 0):.1f}%",
                 "sub": "regardless of sentiment",
-                "accent": "#C46A2A",
             },
         ]
     )

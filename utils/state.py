@@ -204,10 +204,6 @@ def get_results() -> dict | None:
     return st.session_state.get("results")
 
 
-def results_ready() -> bool:
-    return has_results()
-
-
 def start_job(df: pd.DataFrame, text_col: str, profile: DatasetProfile, policy_text: str | None, config: dict) -> dict:
     """Start the pipeline in a background thread so the UI can show progress."""
     from analysis.pipeline import run_pipeline

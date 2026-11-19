@@ -13,7 +13,7 @@ from __future__ import annotations
 import importlib.util
 import os
 from dataclasses import dataclass, field
-from typing import Iterable, Sequence
+from typing import Sequence
 
 # This application uses the PyTorch Transformers backend. Explicitly disable
 # optional TensorFlow discovery so stale TensorFlow installations cannot be
