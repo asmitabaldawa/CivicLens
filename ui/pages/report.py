@@ -80,7 +80,7 @@ def _render_provider_panel() -> None:
         source = groq_key_source()
         if key:
             st.markdown(
-                f"<span class='cl-badge ok'>Groq configured</span> &nbsp; key source: <strong>{source}</strong>",
+                f"Groq configured · key source: <strong>{source}</strong>",
                 unsafe_allow_html=True,
             )
         else:
@@ -108,7 +108,7 @@ def _render_provider_panel() -> None:
                 st.caption(".env and Streamlit secrets are also supported. Settings has the same controls.")
     else:
         st.markdown(
-            f"<span class='cl-badge ok'>Ollama · local</span> &nbsp; URL source: <strong>{ollama_base_url_source()}</strong>",
+            f"Ollama · local · URL source: <strong>{ollama_base_url_source()}</strong>",
             unsafe_allow_html=True,
         )
         with st.expander("Connect to Ollama", expanded=True):

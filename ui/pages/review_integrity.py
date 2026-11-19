@@ -36,7 +36,19 @@ from utils.state import (
     ollama_model_source,
     report_provider,
 )
-from utils.theme import ACCENT, BORDER, INK, MUTED, PRIMARY, SENTIMENT_COLORS, apply_plotly_theme
+from utils.theme import (
+    ACCENT,
+    BORDER,
+    BRONZE,
+    GOLD,
+    INK,
+    INK_SCALE,
+    MUTED,
+    PRIMARY,
+    SENTIMENT_COLORS,
+    TEXT,
+    apply_plotly_theme,
+)
 
 _PROVIDER_ERRORS = (GroqError, OllamaError)
 _PROVIDER_NAMES = {"groq": "Groq", "ollama": "Ollama"}
@@ -78,7 +90,7 @@ def _render_provider_panel() -> None:
         source = groq_key_source()
         if key:
             st.markdown(
-                f"<span class='cl-badge ok'>Groq configured</span> &nbsp; key source: <strong>{source}</strong>",
+                f"Groq configured · key source: <strong>{source}</strong>",
                 unsafe_allow_html=True,
             )
         else:
@@ -110,7 +122,7 @@ def _render_provider_panel() -> None:
                 st.caption(".env and Streamlit secrets are also supported.")
     else:
         st.markdown(
-            f"<span class='cl-badge ok'>Ollama · local</span> &nbsp; URL source: <strong>{ollama_base_url_source()}</strong>",
+            f"Ollama · local · URL source: <strong>{ollama_base_url_source()}</strong>",
             unsafe_allow_html=True,
         )
         with st.expander("Connect to Ollama", expanded=True):
@@ -487,20 +499,20 @@ def render() -> None:
                     x=values,
                     y=labels,
                     orientation="h",
-                    marker=dict(color="#000000"),
+                    marker=dict(color=[SENTIMENT_COLORS[k] for k in ("positive", "neutral", "negative")]),
                     text=[f"{v:.1f}%" for v in values],
                     textposition="outside",
-                    textfont=dict(size=14, color="#000000", family="Arial, sans-serif"),
+                    textfont=dict(size=12, color=TEXT, family="Inter, sans-serif"),
                     cliponaxis=False,
                     hovertemplate="%{y}: %{x:.1f}%<extra></extra>",
                 )
             )
             fig.update_layout(
-                font=dict(family="Arial, sans-serif", color="#000000", size=13),
+                font=dict(family="Inter, sans-serif", color=TEXT, size=12),
                 xaxis_title="Share of comments (%)",
                 yaxis_title="",
-                xaxis=dict(range=[0, 118], tickfont=dict(size=13, color="#000000"), title_font=dict(size=13, color="#000000")),
-                yaxis=dict(tickfont=dict(size=14, color="#000000"), categoryorder="array", categoryarray=labels),
+                xaxis=dict(range=[0, 118], tickfont=dict(size=11, color=MUTED), title_font=dict(size=11, color=MUTED)),
+                yaxis=dict(tickfont=dict(size=11, color=MUTED), categoryorder="array", categoryarray=labels),
                 bargap=0.38,
                 margin=dict(l=18, r=72, t=22, b=48),
             )
@@ -607,7 +619,7 @@ def render() -> None:
                                 z=matrix.values,
                                 x=labels,
                                 y=labels,
-                                colorscale=[[0, "#1A1A1A"], [0.5, "#4B5563"], [1, "#F2F2F2"]],
+                                colorscale=INK_SCALE,
                                 zmin=0,
                                 zmax=1,
                                 xgap=2,
@@ -644,7 +656,7 @@ def render() -> None:
                 go.Histogram(
                     x=[v for v in values if v < 0.42],
                     name="Low-information",
-                    marker=dict(color="#D8CFBE", line=dict(color="white", width=1)),
+                    marker=dict(color=BRONZE, line=dict(color=INK, width=1)),
                     nbinsx=24,
                 )
             )
@@ -652,7 +664,7 @@ def render() -> None:
                 go.Histogram(
                     x=[v for v in values if v >= 0.42],
                     name="Constructive",
-                    marker=dict(color=INK, line=dict(color="white", width=1)),
+                    marker=dict(color=GOLD, line=dict(color=INK, width=1)),
                     nbinsx=24,
                 )
             )
@@ -670,7 +682,7 @@ def render() -> None:
                     y=[key for key, _ in ordered],
                     orientation="h",
                     marker=dict(
-                        color=[PRIMARY if str(key).startswith("Constructive") else "#D8CFBE" for key, _ in ordered]
+                        color=[PRIMARY if str(key).startswith("Constructive") else BRONZE for key, _ in ordered]
                     ),
                     text=[value for _, value in ordered],
                     textposition="outside",

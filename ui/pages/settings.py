@@ -8,7 +8,7 @@ import json
 import streamlit as st
 
 from llm import GroqError, OllamaError, PROVIDERS, make_client
-from ui.components import badge, button_group, metric_row, note, page_heading, section
+from ui.components import button_group, metric_row, note, page_heading, section
 from utils.state import (
     DEFAULT_SETTINGS,
     groq_api_key,
@@ -356,7 +356,7 @@ def _render_groq_provider() -> None:
     section("Groq · hosted API", "Optional. Reports are grounded in the evidence bundle and the key stays in this session.")
     if key:
         st.markdown(
-            f"{badge('key configured', 'ok')} &nbsp; source: <strong>{source}</strong>",
+            f"Groq key configured · source: <strong>{source}</strong>",
             unsafe_allow_html=True,
         )
     else:
@@ -441,7 +441,7 @@ def _render_groq_provider() -> None:
 def _render_ollama_provider() -> None:
     section("Ollama · local models", "Optional and offline. Uses the Ollama server already running on this machine; no key or new package is needed.")
     st.markdown(
-        f"{badge('local', 'ok')} &nbsp; URL source: <strong>{ollama_base_url_source()}</strong>",
+        f"Local Ollama server · URL source: <strong>{ollama_base_url_source()}</strong>",
         unsafe_allow_html=True,
     )
     entered_url = st.text_input(

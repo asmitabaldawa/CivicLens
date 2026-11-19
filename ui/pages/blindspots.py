@@ -17,14 +17,24 @@ from ui.components import (
     section,
 )
 from utils.state import get_results
-from utils.theme import ACCENT, INK_SCALE, MUTED, PRIMARY, SENTIMENT_COLORS, apply_plotly_theme
+from utils.theme import (
+    ACCENT,
+    BRONZE,
+    GOLD,
+    INK_SCALE,
+    MUTED,
+    PALE,
+    PRIMARY,
+    SENTIMENT_COLORS,
+    apply_plotly_theme,
+)
 
 
 def _component_bar(label: str, value: float, color: str) -> str:
     value = max(0.0, min(1.0, float(value or 0)))
     return f"""<div style="margin-bottom:8px">
 <div style="display:flex;justify-content:space-between;font-size:9.5px;letter-spacing:0.06em;text-transform:uppercase;color:{MUTED};margin-bottom:3px"><span>{label}</span><span>{value:.2f}</span></div>
-<div style="background:#F2EDE6;height:4px"><div style="width:{value*100:.0f}%;background:{color};height:4px"></div></div>
+<div style="background:#302920;height:4px;border-radius:2px"><div style="width:{value*100:.0f}%;background:{color};height:4px;border-radius:2px"></div></div>
 </div>"""
 
 
@@ -41,7 +51,7 @@ def _score_scatter(topics: list[dict]) -> go.Figure:
             text=[label[:24] for label in labels],
             textposition="top center",
             textfont=dict(size=9, color=MUTED),
-            marker=dict(size=sizes, color=y, colorscale=INK_SCALE, line=dict(color="white", width=1)),
+            marker=dict(size=sizes, color=y, colorscale=INK_SCALE, line=dict(color="#171411", width=1)),
             hovertemplate="%{text}<br>Share: %{x:.1f}%<br>Blind-spot score: %{y:.3f}<extra></extra>",
         )
     )
@@ -98,11 +108,11 @@ def render() -> None:
 </div>
 <div style="color:{MUTED};font-size:0.76rem;margin-top:7px;line-height:1.5">{item.get('size', 0)} comments · {float(item.get('share_pct', 0)):.1f}% of dataset · negative {float(item.get('negative_share', 0)):.1f}% · constructive mean {float(item.get('constructive_mean', 0)):.2f}</div>
 <div style="margin-top:14px">
-{_component_bar('Rarity', item.get('rarity', 0), '#C46A2A')}
-{_component_bar('Novelty', item.get('novelty', 0), '#8A6A4F')}
-{_component_bar('Specificity / evidence', item.get('specificity', 0), '#2E7D5B')}
+{_component_bar('Rarity', item.get('rarity', 0), PALE)}
+{_component_bar('Novelty', item.get('novelty', 0), GOLD)}
+{_component_bar('Specificity / evidence', item.get('specificity', 0), BRONZE)}
 </div>
-<div style="margin-top:14px;padding-top:10px;border-top:1px solid #D8CFBE;color:#6B6259;font-size:0.78rem;line-height:1.55">
+<div style="margin-top:14px;padding-top:10px;border-top:1px solid rgba(107,88,66,0.42);color:{MUTED};font-size:0.78rem;line-height:1.55">
 <strong>Review question:</strong> {item.get('review_question', '')}
 </div>
 </div>""",

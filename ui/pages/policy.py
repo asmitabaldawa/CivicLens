@@ -65,7 +65,7 @@ def _render_clause(df: pd.DataFrame, clause: dict) -> None:
             st.markdown(
                 f"""<div style="display:flex;align-items:center;gap:9px;margin-bottom:8px">
 <span style="width:70px;font-size:0.74rem;font-weight:500;color:{MUTED}">{label.title()}</span>
-<div style="flex:1;background:#F2EDE6;height:5px"><div style="width:{value:.1f}%;background:{STANCE_COLORS.get(label.title(), MUTED)};height:5px"></div></div>
+<div style="flex:1;background:#302920;height:5px;border-radius:3px"><div style="width:{value:.1f}%;background:{STANCE_COLORS.get(label.title(), MUTED)};height:5px;border-radius:3px"></div></div>
 <span style="width:62px;text-align:right;font-size:0.74rem;color:{MUTED}">{value:.1f}%</span>
 </div>""",
                 unsafe_allow_html=True,

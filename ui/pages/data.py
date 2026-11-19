@@ -8,7 +8,6 @@ import pandas as pd
 import streamlit as st
 
 from ui.components import (
-    badge,
     button_group,
     download_frame,
     empty_state,
@@ -175,11 +174,11 @@ def _render_profile() -> None:
     columns = st.columns(3)
     for index, (label, available, reason) in enumerate(availability):
         with columns[index % 3]:
-            kind = "ok" if available else "warn"
+            status = f'<span class="cl-tag{" is-on" if available else ""}">{"Available" if available else "Unavailable"}</span>'
             st.markdown(
                 f"""<div class="cl-card" style="min-height:118px;margin-bottom:12px">
 <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
-<strong style="font-size:0.92rem">{label}</strong>{badge('available' if available else 'unavailable', kind)}
+<strong style="font-size:0.92rem">{label}</strong>{status}
 </div>
 <div style="color:{MUTED};font-size:0.78rem;line-height:1.5;margin-top:8px">{reason}</div>
 </div>""",
@@ -228,7 +227,7 @@ def _render_policy() -> None:
     current = st.session_state.get("policy_text") or ""
     if current:
         st.markdown(
-            f"<div style='margin-bottom:10px'>{badge('policy loaded', 'ok')} "
+            f"<div style='margin-bottom:10px'>Policy: "
             f"<strong>{st.session_state.get('policy_name') or 'Policy document'}</strong> · {len(current):,} characters</div>",
             unsafe_allow_html=True,
         )
@@ -279,8 +278,7 @@ def _render_historical() -> None:
     texts = st.session_state.get("historical_texts")
     if texts:
         st.markdown(
-            f"{badge('historical data loaded', 'ok')} <strong>{st.session_state.get('historical_name')}</strong> · "
-            f"{len(texts):,} comments",
+            f"Historical: <strong>{st.session_state.get('historical_name')}</strong> · {len(texts):,} comments",
             unsafe_allow_html=True,
         )
         if st.button("Remove historical data", key="remove_historical"):
@@ -368,12 +366,6 @@ def _render_run_panel() -> None:
         )
         return
 
-    engine_labels = {
-        "tfidf": "TF-IDF + Logistic Regression",
-        "bm25": "BM25 + Logistic Regression",
-        "roberta": "RoBERTa (Twitter sentiment)",
-        "distilroberta": "DistilRoBERTa / DistilBERT sentiment",
-    }
     metric_row(
         [
             {"label": "Feedback rows", "value": f"{len(df):,}", "accent": PRIMARY},
@@ -382,19 +374,6 @@ def _render_run_panel() -> None:
             {"label": "Analysis cap", "value": f"{int(settings.get('max_rows', 150)):,}", "sub": "rows", "accent": "#B3402F"},
         ]
     )
-    st.write("")
-    st.caption(
-        f"Sentiment: {engine_labels.get(settings.get('sentiment_backend'), settings.get('sentiment_backend'))} · "
-        f"Topics: {str(settings.get('topic_method', 'lda')).upper()} · "
-        f"Similarity: {str(settings.get('similarity_method', 'tfidf')).upper()} · "
-        f"Constructiveness: {'hybrid' if settings.get('use_constructiveness_classifier') else 'heuristic'}"
-    )
-
-    if profile.sentiment_label_col:
-        st.caption(
-            f"The dataset contains sentiment labels in `{profile.sentiment_label_col}`. "
-            "They are used for validation and can also train the TF-IDF/BM25 backends."
-        )
     if not profile.date_col:
         st.caption("No date column detected, so temporal analysis will be skipped.")
     if not (st.session_state.get("policy_text") or profile.clause_col):

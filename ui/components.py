@@ -16,13 +16,17 @@ from utils.theme import (
     ACCENT,
     ACCENT_SCALE,
     BORDER,
+    BRONZE,
     CATEGORICAL,
     EMOTION_COLORS,
+    GOLD,
     INK,
     MUTED,
+    PALE,
     PRIMARY,
     SENTIMENT_COLORS,
     STANCE_COLORS,
+    TEXT,
     apply_plotly_theme,
 )
 
@@ -38,23 +42,17 @@ def esc(value: object) -> str:
 
 
 def page_heading(title: str, subtitle: str | None = None, icon: str | None = None) -> None:
-    # Icons are accepted for call-site compatibility but not rendered: the
-    # masthead is typographic and intentionally free of decoration.
-    st.markdown(f"## {title}")
+    # `icon` is accepted for call-site compatibility; headings stay typographic.
+    sub = f'<p>{esc(subtitle)}</p>' if subtitle else ""
+    st.markdown(
+        f'<div class="cl-page-head"><h1>{esc(title)}</h1>{sub}</div>',
+        unsafe_allow_html=True,
+    )
 
 
 def section(title: str, caption: str | None = None) -> None:
-    st.markdown(f'<div class="cl-section"><h3>{esc(title)}</h3></div>', unsafe_allow_html=True)
-
-
-def badge(text: str, kind: str = "info") -> str:
-    return f'<span class="cl-badge {esc(kind)}">{esc(text)}</span>'
-
-
-def sentiment_badge(label: str) -> str:
-    label = str(label).lower()
-    kind = label if label in SENTIMENT_COLORS else "neutral"
-    return badge(label.title(), kind)
+    cap = f'<span>{esc(caption)}</span>' if caption else ""
+    st.markdown(f'<div class="cl-section"><h3>{esc(title)}</h3>{cap}</div>', unsafe_allow_html=True)
 
 
 def button_group(
@@ -124,14 +122,16 @@ def note(text: str, kind: str = "info") -> None:
     st.markdown(f'<div class="cl-note {esc(kind)}">{text}</div>', unsafe_allow_html=True)
 
 
-def metric_card(label: str, value: str, sub: str | None = None, accent: str = PRIMARY) -> None:
-    # `accent` is kept for API compatibility; the minimal design uses a single
-    # ink rule rather than per-metric colour coding.
+def metric_card(
+    label: str, value: str, sub: str | None = None, accent: str = PRIMARY, *, icon: str | None = None
+) -> None:
+    # `accent` is kept for API compatibility; metrics share one gold value style.
     del accent
+    icon_html = f'<span class="cl-metric-icon">{esc(icon)}</span>' if icon else ""
     sub_html = f'<div class="cl-metric-sub">{esc(sub)}</div>' if sub else ""
     st.markdown(
         f"""<div class="cl-metric">
-<div class="cl-metric-label">{esc(label)}</div>
+<div class="cl-metric-label">{icon_html}{esc(label)}</div>
 <div class="cl-metric-value">{esc(value)}</div>
 {sub_html}
 </div>""",
@@ -150,6 +150,7 @@ def metric_row(items: Sequence[dict]) -> None:
                 item.get("value", "—"),
                 item.get("sub"),
                 item.get("accent", PRIMARY),
+                icon=item.get("icon"),
             )
 
 
@@ -223,10 +224,10 @@ def sentiment_donut(counts: dict | None, *, height: int = 300) -> go.Figure:
             labels=[label.title() for label in labels],
             values=values,
             hole=0.64,
-            marker=dict(colors=[SENTIMENT_COLORS[label] for label in labels], line=dict(color="white", width=2)),
+            marker=dict(colors=[SENTIMENT_COLORS[label] for label in labels], line=dict(color=INK, width=2)),
             textinfo="percent",
             textposition="outside",
-            textfont=dict(size=11, color="#000000", family="IBM Plex Mono, ui-monospace, monospace"),
+            textfont=dict(size=11, color=PALE, family="Inter, system-ui, sans-serif"),
             hovertemplate="%{label}: %{value} comments (%{percent})<extra></extra>",
             sort=False,
             automargin=True,
@@ -236,7 +237,7 @@ def sentiment_donut(counts: dict | None, *, height: int = 300) -> go.Figure:
     fig.add_annotation(
         text=f"<b>{total}</b><br><span style='font-size:11px;color:{MUTED}'>comments</span>",
         showarrow=False,
-        font=dict(size=22, color=INK),
+        font=dict(size=22, color=PALE),
     )
     fig = apply_plotly_theme(fig, height=height, showlegend=True)
     fig.update_layout(
@@ -327,7 +328,7 @@ def temporal_chart(series: pd.DataFrame, *, height: int = 380) -> go.Figure:
             x=frame["period_label"],
             y=frame["comments"],
             name="Comments",
-            marker=dict(color="#D8CFBE"),
+            marker=dict(color=BRONZE),
             hovertemplate="%{x}<br>%{y} comments<extra></extra>",
         ),
         secondary_y=False,
@@ -357,7 +358,7 @@ def constructiveness_histogram(scores: Sequence[float], threshold: float = 0.42,
         go.Histogram(
             x=values[values < threshold],
             name="Low-information",
-            marker=dict(color="#D8CFBE", line=dict(color="white", width=1)),
+            marker=dict(color=BRONZE, line=dict(color=INK, width=1)),
             nbinsx=24,
         )
     )
@@ -365,7 +366,7 @@ def constructiveness_histogram(scores: Sequence[float], threshold: float = 0.42,
         go.Histogram(
             x=values[values >= threshold],
             name="Constructive",
-            marker=dict(color=INK, line=dict(color="white", width=1)),
+            marker=dict(color=GOLD, line=dict(color=INK, width=1)),
             nbinsx=24,
         )
     )
@@ -380,7 +381,7 @@ def similarity_histogram(values: Sequence[float], threshold: float, *, height: i
         go.Histogram(
             x=data,
             nbinsx=36,
-            marker=dict(color="#D8CFBE", line=dict(color="white", width=1)),
+            marker=dict(color=BRONZE, line=dict(color=INK, width=1)),
             hovertemplate="Similarity %{x:.2f}<br>%{y} comments<extra></extra>",
         )
     )
@@ -435,7 +436,7 @@ def argument_sankey(graph: dict, *, max_claims: int = 10, height: int = 480) -> 
 
     node_index: dict[str, int] = {}
     for claim in claims:
-        node_index[claim["id"]] = add(_short(claim.get("label", "Claim"), 58), INK)
+        node_index[claim["id"]] = add(_short(claim.get("label", "Claim"), 58), PALE)
     stance_nodes: dict[str, int] = {}
     clause_nodes: dict[str, int] = {}
     for edge in edges:
@@ -450,7 +451,7 @@ def argument_sankey(graph: dict, *, max_claims: int = 10, height: int = 480) -> 
         elif target.startswith("clause:"):
             clause = target.split(":", 1)[1]
             if clause not in clause_nodes:
-                clause_nodes[clause] = add(f"Clause {clause}", "#8A6A4F")
+                clause_nodes[clause] = add(f"Clause {clause}", BRONZE)
             node_index[target] = clause_nodes[clause]
 
     sources: list[int] = []
@@ -463,14 +464,14 @@ def argument_sankey(graph: dict, *, max_claims: int = 10, height: int = 480) -> 
         sources.append(node_index[edge["source"]])
         targets.append(node_index[edge["target"]])
         values.append(max(0.5, float(edge.get("weight", 1.0))))
-        link_colors.append("rgba(165,82,40,0.14)" if edge.get("target", "").startswith("stance:") else "rgba(138,106,79,0.14)")
+        link_colors.append("rgba(198,170,127,0.28)" if edge.get("target", "").startswith("stance:") else "rgba(107,88,66,0.45)")
 
     if not sources:
         return go.Figure()
     fig = go.Figure(
         go.Sankey(
             arrangement="snap",
-            node=dict(label=labels, color=colors, pad=20, thickness=10, line=dict(color="white", width=1)),
+            node=dict(label=labels, color=colors, pad=20, thickness=10, line=dict(color=INK, width=1)),
             link=dict(source=sources, target=targets, value=values, color=link_colors),
         )
     )

@@ -16,7 +16,6 @@ from ui.components import (
     page_heading,
     plot,
     section,
-    sentiment_badge,
     sentiment_by_group,
     sentiment_donut,
 )
@@ -82,7 +81,7 @@ def _render_sentiment(df: pd.DataFrame, summary: dict, profile) -> None:
             st.markdown(
                 f"""<div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
 <span style="width:78px;font-weight:500;font-size:0.76rem;color:{MUTED};letter-spacing:0.02em">{label.title()}</span>
-<div style="flex:1;background:#F2EDE6;height:6px;overflow:hidden">
+<div style="flex:1;background:#302920;height:6px;overflow:hidden;border-radius:3px">
 <div style="width:{share:.1f}%;background:{SENTIMENT_COLORS[label]};height:6px"></div></div>
  <span style="width:92px;text-align:right;font-size:0.76rem;color:{MUTED}">{share:.1f}%</span>
 </div>""",
@@ -209,7 +208,6 @@ def render(focus: str | None = None) -> None:
     df: pd.DataFrame = results["df"]
     summary = results.get("summary", {})
     profile = results.get("profile")
-    overview = summary.get("overview", {})
     sentiment = summary.get("sentiment") or {}
     emotion = summary.get("emotion") or {}
     constructiveness = summary.get("constructiveness") or {}
@@ -219,16 +217,6 @@ def render(focus: str | None = None) -> None:
         "What is the overall tone, how confident is the model, and which emotions sit underneath the polarity?",
         icon="◔",
     )
-    st.markdown(
-        " ".join(
-            [
-                f"<span class='cl-chip'>{overview.get('dataset_name', 'dataset')}</span>",
-                f"<span class='cl-chip'>Rows <strong>{results.get('n_analyzed', len(df)):,}</strong></span>",
-            ]
-        ),
-        unsafe_allow_html=True,
-    )
-    st.write("")
     metric_row(
         [
             {

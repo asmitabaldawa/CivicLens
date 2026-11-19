@@ -3,9 +3,7 @@ from __future__ import annotations
 import importlib
 import os
 
-# Transformers uses the PyTorch backend in this project. Prevent optional,
-# legacy TensorFlow installations from being imported by Streamlit's module
-# watcher (they can fail with newer protobuf runtimes).
+# Transformers uses the PyTorch backend in this project. Prevent optional, legacy TensorFlow installations from being imported by Streamlit's module watcher
 os.environ.setdefault("TRANSFORMERS_NO_TF", "1")
 os.environ.setdefault("PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION", "python")
 
@@ -165,12 +163,6 @@ def _sidebar_status() -> None:
         st.caption(f"Key source: {groq_key_source()}.")
 
 
-def _sidebar() -> None:
-    """Lean sidebar: session status only. Navigation lives in the top bar."""
-    with st.sidebar:
-        _sidebar_status()
-
-
 def _toast() -> None:
     value = st.session_state.pop("toast", None)
     if not value:
@@ -218,7 +210,7 @@ def _footer() -> None:
             st.session_state["show_exit"] = True
             st.session_state["show_reset"] = False
             st.rerun()
-    st.caption("CivicLens supports review. It does not replace human judgment.")
+    st.caption("Note: This project only supports review. It does not replace human judgment.")
 
 
 @st.dialog("Exit CivicLens")
@@ -277,8 +269,8 @@ def _dialogs() -> None:
 def main() -> None:
     setup_logging()
     st.set_page_config(
-        page_title="Civic Lens",
-        page_icon=":mag:",
+        page_title="CivicLens",
+        page_icon="📑",
         layout="wide",
         initial_sidebar_state="collapsed",
     )

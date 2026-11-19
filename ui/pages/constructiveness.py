@@ -19,7 +19,7 @@ from ui.components import (
     section,
 )
 from utils.state import get_results
-from utils.theme import INK_SCALE, MUTED, PRIMARY, apply_plotly_theme
+from utils.theme import BRONZE, INK_SCALE, MUTED, PRIMARY, apply_plotly_theme
 
 
 def _confusion_figure(matrix, labels) -> go.Figure:
@@ -55,7 +55,7 @@ def _render_overview(df: pd.DataFrame, result, summary: dict) -> None:
                 x=[value for _, value in ordered],
                 y=[key for key, _ in ordered],
                 orientation="h",
-                marker=dict(color=[PRIMARY if str(key).startswith("Constructive") else "#D8CFBE" for key, _ in ordered]),
+                marker=dict(color=[PRIMARY if str(key).startswith("Constructive") else BRONZE for key, _ in ordered]),
                 text=[value for _, value in ordered],
                 textposition="outside",
                 textfont=dict(size=10, color=MUTED),

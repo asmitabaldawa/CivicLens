@@ -35,11 +35,11 @@ _VIEWS = {
 def render() -> None:
     page_heading(
         "Analysis",
-        "All CivicLens analysis views in one place, following the Project 1 dashboard layout.",
+        "Explore tone, themes, and review signals. Choose a view to open it.",
         icon="◉",
     )
     if get_results() is None:
-        st.info("Load data and run the analysis from **Data Explorer** to populate the evidence views.")
+        st.info("Load feedback and run the analysis in **Data & profile** first. Every view fills in from the same results.")
 
     # A single dropdown selects which evidence view to show. Rendering only the
     # active page avoids duplicate widget/chart keys across the dashboard.
