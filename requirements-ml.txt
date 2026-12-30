@@ -1,0 +1,6 @@
+transformers>=4.35,<5
+torch>=2.0
+sentence-transformers>=2.2,<4
+bertopic>=0.16,<1
+gensim>=4.3,<5
+spacy>=3.7,<4

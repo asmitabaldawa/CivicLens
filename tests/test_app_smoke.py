@@ -37,13 +37,36 @@ def test_every_page_renders_without_results(page):
     assert not _page_errors(at)
 
 
-def test_sidebar_navigation_and_dialogs():
+def test_sidebar_navigation_and_dialogs(monkeypatch):
+    monkeypatch.delenv("CIVICLENS_LOCAL_MODE", raising=False)
     at = _app()
 
     at.selectbox(key="top_menu_analysis").set_value("overview")
     at.run()
     assert at.session_state["page"] == "overview"
     assert not at.exception
+
+    keys = [button.key for button in at.button]
+    assert "footer_exit" not in keys
+    at.session_state["show_exit"] = True
+    at.run()
+    keys = [button.key for button in at.button]
+    assert "exit_cancel" not in keys and "exit_confirm" not in keys
+    at.session_state["show_exit"] = False
+    at.run()
+
+    at.button(key="footer_reset").click()
+    at.run()
+    assert at.session_state["show_reset"] is True
+    at.button(key="reset_cancel").click()
+    at.run()
+    assert at.session_state["show_reset"] is False
+    assert not at.exception
+
+
+def test_exit_controls_require_local_mode(monkeypatch):
+    monkeypatch.setenv("CIVICLENS_LOCAL_MODE", "1")
+    at = _app()
 
     at.button(key="footer_exit").click()
     at.run()
@@ -55,12 +78,9 @@ def test_sidebar_navigation_and_dialogs():
     at.run()
     assert at.session_state["show_exit"] is False
 
-    at.button(key="footer_reset").click()
+    at.session_state["page"] = "settings"
     at.run()
-    assert at.session_state["show_reset"] is True
-    at.button(key="reset_cancel").click()
-    at.run()
-    assert at.session_state["show_reset"] is False
+    assert any(button.key == "settings_exit_app" for button in at.button)
     assert not at.exception
 
 

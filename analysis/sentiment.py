@@ -188,7 +188,7 @@ class HFTransformerSentimentAnalyzer(BaseSentimentAnalyzer):
         except Exception as exc:
             raise RuntimeError(
                 f"Could not load transformer model '{self.model_name}'. "
-                "Check your internet connection or install requirements.txt. "
+                "Check your internet connection or install requirements-ml.txt. "
                 f"Details: {exc}"
             ) from exc
         return self._pipeline
@@ -295,7 +295,7 @@ def build_sentiment_analyzer(
     if backend in _TRANSFORMER_BACKENDS:
         if not HFTransformerSentimentAnalyzer.is_available():
             raise RuntimeError(
-                "Transformer backend is not installed. Install requirements.txt "
+                "Transformer backend is not installed. Install requirements-ml.txt "
                 "or choose the tfidf/bm25 backend."
             )
         analyzer = _TRANSFORMER_BACKENDS[backend](model_name=transformer_model)

@@ -16,15 +16,15 @@ from .sentiment import SENTIMENT_LABELS
 THEME_RULES: list[tuple[str, set[str]]] = [
     ("Cost & affordability", {"cost", "costs", "price", "prices", "expensive", "afford", "affordable", "subsidy", "subsidies", "money", "budget", "income", "financial", "finance", "loan", "debt", "rupees", "rs", "payment", "amount", "fund", "funding"}),
     ("Eligibility & exclusions", {"eligibility", "eligible", "ineligible", "threshold", "hectare", "hectares", "landholding", "land", "tenant", "sharecropper", "exclude", "excluded", "exclusion", "criteria", "qualify", "smallholder", "marginal"}),
-    ("Application & digital access", {"application", "apply", "portal", "online", "website", "form", "website", "digital", "internet", "smartphone", "csc", "centre", "center", "upload", "document", "documents", "aadhaar", "registration", "deadline", "server"}),
+    ("Application & digital access", {"application", "apply", "portal", "online", "website", "form", "digital", "internet", "smartphone", "csc", "centre", "center", "upload", "document", "documents", "aadhaar", "registration", "deadline", "server"}),
     ("Disbursement & delays", {"disbursement", "payment", "payments", "delay", "delays", "delayed", "transfer", "bank", "account", "dbt", "installment", "installments", "pending", "received", "timely", "deadline"}),
     ("Women & social inclusion", {"women", "woman", "female", "gender", "widow", "widows", "joint", "title", "patriarchy", "inclusion", "inclusive", "marginalised", "marginalized", "dalit", "adivasi", "tribal", "sc", "st"}),
     ("Grievance & accountability", {"grievance", "complaint", "complaints", "redressal", "committee", "officer", "officials", "corruption", "bribe", "bribes", "transparency", "accountability", "audit", "monitoring", "helpline", "response"}),
-    ("Accessibility & awareness", {"awareness", "information", "aware", "language", "english", "hindi", "accessible", "accessibility", "disability", "disabled", "rural", "remote", "village", "awareness", "camp", "training"}),
+    ("Accessibility & awareness", {"awareness", "information", "aware", "language", "english", "hindi", "accessible", "accessibility", "disability", "disabled", "rural", "remote", "village", "camp", "training"}),
     ("Environment & sustainability", {"environment", "environmental", "organic", "soil", "water", "groundwater", "irrigation", "climate", "drought", "sustainable", "sustainability", "fertilizer", "fertiliser", "pesticide", "crop", "diversification", "green"}),
     ("Implementation & timeline", {"implementation", "implement", "timeline", "time", "transition", "phase", "phased", "rollout", "capacity", "staff", "training", "deadline", "extension", "annual", "review"}),
     ("Market & income support", {"market", "markets", "price", "msp", "procurement", "income", "livelihood", "credit", "insurance", "crop", "harvest", "storage", "warehouse", "sell", "selling"}),
-    ("Trust & scheme design", {"trust", "trusted", "promise", "promises", "design", "design", "flaw", "flawed", "loophole", "middleman", "middlemen", "leakage", "transparent", "fair", "unfair", "equity", "equitable"}),
+    ("Trust & scheme design", {"trust", "trusted", "promise", "promises", "design", "flaw", "flawed", "loophole", "middleman", "middlemen", "leakage", "transparent", "fair", "unfair", "equity", "equitable"}),
     ("Positive support", {"welcome", "good", "great", "support", "appreciate", "beneficial", "positive", "commend", "thank", "helpful", "needed", "necessary"}),
 ]
 
@@ -193,7 +193,7 @@ def discover_topics(
         except ImportError as exc:
             package = "BERTopic" if method == "bertopic" else "Gensim"
             raise RuntimeError(
-                f"{package} is not installed. Install requirements.txt or use method='lda' or method='nmf'."
+                f"{package} is not installed. Install requirements-ml.txt or use method='lda' or method='nmf'."
             ) from exc
         except Exception as exc:
             warnings.append(f"{method} topic model failed ({exc}); using one broad topic.")

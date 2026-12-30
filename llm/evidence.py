@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, Iterable
 import numpy as np
 import pandas as pd
 
@@ -337,7 +337,11 @@ _PROTECTED_KEYS = {"warnings", "evidence_rules"}
 
 
 def _compact(bundle: dict) -> str:
-    return json.dumps(bundle, ensure_ascii=False, separators=(",", ":"), default=str)
+    return (
+        json.dumps(bundle, ensure_ascii=False, separators=(",", ":"), default=str)
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+    )
 
 
 def _largest_list(node: Any) -> list | None:

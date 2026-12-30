@@ -333,7 +333,7 @@ def normalize_sentiment_labels(values: pd.Series) -> pd.Series:
 
     scale = _detect_sentiment_scale(numbers)
     result: list[Any] = []
-    for text, value in zip(texts, values):
+    for text, value in zip(texts, values, strict=False):
         if text is not None:
             result.append(text)
             continue

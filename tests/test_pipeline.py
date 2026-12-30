@@ -147,7 +147,7 @@ def test_pipeline_progress_is_monotonic(toy_df, toy_profile):
 
     assert updates
     assert updates[-1][0] == updates[-1][1]
-    assert all(earlier[0] <= later[0] for earlier, later in zip(updates, updates[1:]))
+    assert all(earlier[0] <= later[0] for earlier, later in zip(updates, updates[1:], strict=False))
     assert all(total > 0 for _, total, _ in updates)
 
 

@@ -71,7 +71,7 @@ def test_build_sentiment_analyzer_modes():
 
 
 def test_roberta_backend_reports_missing_optional_dependency():
-    from analysis.sentiment import HFTransformerSentimentAnalyzer, RoberTaSentimentAnalyzer
+    from analysis.sentiment import HFTransformerSentimentAnalyzer
 
     if HFTransformerSentimentAnalyzer.is_available():
         pytest.skip("Optional transformer stack is installed")
@@ -81,7 +81,7 @@ def test_roberta_backend_reports_missing_optional_dependency():
 
 
 def test_distilbert_backend_reports_missing_optional_dependency():
-    from analysis.sentiment import DistilbertSentimentAnalyzer, HFTransformerSentimentAnalyzer
+    from analysis.sentiment import HFTransformerSentimentAnalyzer
 
     if HFTransformerSentimentAnalyzer.is_available():
         pytest.skip("Optional transformer stack is installed")

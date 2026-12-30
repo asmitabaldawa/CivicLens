@@ -92,7 +92,6 @@ def build_pdf_report(
     clauses = bundle.get("clause_mapping", {}) or {}
     arguments = bundle.get("arguments", {}) or {}
     blindspots = bundle.get("blindspots", {}) or {}
-    reference = bundle.get("reference_validation", {}) or {}
     warnings = bundle.get("warnings", []) or []
 
     story: list[Any] = []

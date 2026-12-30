@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+from numbers import Number
 from typing import Sequence
 
 import numpy as np
@@ -129,7 +130,7 @@ def metric_row(items: Sequence[dict]) -> None:
     if not items:
         return
     columns = st.columns(len(items))
-    for column, item in zip(columns, items):
+    for column, item in zip(columns, items, strict=False):
         with column:
             metric_card(
                 item.get("label", ""),
@@ -179,10 +180,40 @@ def require_results() -> bool:
     return False
 
 
+_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _csv_safe_cell(value: object) -> object:
+    if value is None or isinstance(value, (bool, np.bool_)):
+        return value
+    if isinstance(value, Number):
+        return value
+    try:
+        if pd.isna(value):
+            return value
+    except (TypeError, ValueError):
+        pass
+    text = str(value)
+    if text.startswith(_CSV_FORMULA_PREFIXES):
+        return "'" + text
+    return value
+
+
+def _csv_safe_frame(df: pd.DataFrame) -> pd.DataFrame:
+    safe = df.copy()
+    safe.columns = [
+        "'" + str(column) if str(column).startswith(_CSV_FORMULA_PREFIXES) else column
+        for column in safe.columns
+    ]
+    for position in range(safe.shape[1]):
+        safe.iloc[:, position] = safe.iloc[:, position].map(_csv_safe_cell)
+    return safe
+
+
 def download_frame(df: pd.DataFrame, filename: str, label: str = "Download CSV", key: str | None = None) -> None:
     if df is None or len(df) == 0:
         return
-    csv = df.to_csv(index=False).encode("utf-8-sig")
+    csv = _csv_safe_frame(df).to_csv(index=False).encode("utf-8-sig")
     st.download_button(
         label,
         data=csv,

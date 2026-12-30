@@ -76,7 +76,7 @@ def evaluate_clause_mapping(
     clause_set = {normalize_clause_id(clause_id) for clause_id in clause_ids}
     pairs = [
         (str(assignment), normalize_clause_id(reference))
-        for assignment, reference in zip(assignments, reference_values)
+        for assignment, reference in zip(assignments, reference_values, strict=False)
         if normalize_clause_id(reference) in clause_set
     ]
     if len(pairs) < 8 or len({reference for _, reference in pairs}) < 2:
@@ -292,7 +292,7 @@ def _aggregate_clauses(
 
     stances: list[str] = [
         infer_stance(text, str(sentiment))
-        for text, sentiment in zip(frames["text"], frames["sentiment"])
+        for text, sentiment in zip(frames["text"], frames["sentiment"], strict=False)
     ]
     frames["stance"] = stances
 
@@ -569,5 +569,5 @@ def add_clause_columns(
         sentiments = frame["sentiment_label"].astype(str)
     else:
         sentiments = pd.Series(["neutral"] * len(frame), index=frame.index)
-    frame["clause_stance"] = [infer_stance(text, sentiment) for text, sentiment in zip(texts, sentiments)]
+    frame["clause_stance"] = [infer_stance(text, sentiment) for text, sentiment in zip(texts, sentiments, strict=False)]
     return frame

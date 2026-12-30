@@ -513,7 +513,6 @@ class GroqClient:
             question=kwargs.pop("question", None),
             audience=kwargs.pop("audience", "policy analysts and decision-makers"),
         )
-        client = self._get_client()
         try:
             response = self._create(
                 messages=messages,

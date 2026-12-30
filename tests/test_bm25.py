@@ -34,7 +34,7 @@ def test_bm25_vectorizer_produces_normalised_sparse_weights():
 def test_bm25_idf_rewards_rare_terms():
     vectorizer = BM25Vectorizer().fit(DOCUMENTS)
     names = list(vectorizer.get_feature_names_out())
-    idf = dict(zip(names, vectorizer.idf_))
+    idf = dict(zip(names, vectorizer.idf_, strict=True))
 
     assert idf["drinking"] > idf["road"]
 

@@ -20,6 +20,7 @@ from sklearn.pipeline import Pipeline
 
 from analysis.bm25 import BM25Retriever, BM25Vectorizer, TfidfRetriever
 from analysis.lexicon import (
+    NEGATION_WORDS,
     NEGATIVE_WORDS,
     POSITIVE_WORDS,
     STRONG_NEGATIVE_WORDS,
@@ -211,10 +212,24 @@ def sentiment_benchmark(
 def weak_sentiment_labels(texts: Sequence[str]) -> list[str]:
     """Generate clearly labelled"""
     labels: list[str] = []
+    positive = POSITIVE_WORDS | WEAK_POSITIVE_WORDS
+    negative = NEGATIVE_WORDS | STRONG_NEGATIVE_WORDS
     for text in texts:
-        tokens = set(tokenize(clean_text(text), remove_stopwords=False))
-        pos = bool(tokens & (POSITIVE_WORDS | WEAK_POSITIVE_WORDS))
-        neg = bool(tokens & (NEGATIVE_WORDS | STRONG_NEGATIVE_WORDS))
+        tokens = tokenize(clean_text(text), remove_stopwords=False)
+        pos = 0
+        neg = 0
+        for index, token in enumerate(tokens):
+            negated = any(word in NEGATION_WORDS for word in tokens[max(0, index - 3) : index])
+            if token in positive:
+                if negated:
+                    neg += 1
+                else:
+                    pos += 1
+            elif token in negative:
+                if negated:
+                    pos += 1
+                else:
+                    neg += 1
         if pos and neg:
             label = "neutral"
         elif pos:

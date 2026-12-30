@@ -104,8 +104,8 @@ def _read_csv_bytes(data: bytes, filename: str = "") -> pd.DataFrame:
     for kwargs in attempts:
         skipped = {"count": 0}
 
-        def _count_bad(_line: str) -> None:
-            skipped["count"] += 1
+        def _count_bad(_line: str, _counter=skipped) -> None:
+            _counter["count"] += 1
             return None
 
         try:
@@ -202,7 +202,7 @@ def _read_json_bytes(data: bytes) -> pd.DataFrame:
             except json.JSONDecodeError as exc:
                 raise DataLoadError(f"Invalid JSON near: {line[:80]}…") from exc
         if not rows:
-            raise DataLoadError("The JSON file does not contain any records.")
+            raise DataLoadError("The JSON file does not contain any records.") from None
         return _coerce_json_payload(rows)
 
 

@@ -36,7 +36,10 @@ Analysis runs locally. Reporting is separate and can use the offline template, G
 - `utils/`:  Loading, state, caching, themes, and exports
 - `data/`:  Sample feedback and policy files
 - `tests/`:  Automated tests
-- `requirements.txt`:  Python dependencies
+- `requirements-core.txt`:  Core Python dependencies
+- `requirements-ml.txt`:  Optional transformer, embedding, topic-model, and spaCy dependencies
+- `requirements-dev.txt`:  Test and lint dependencies
+- `requirements.txt`:  Umbrella file installing core, ML, and dev dependencies
 
 ## Requirements
 
@@ -47,6 +50,8 @@ Analysis runs locally. Reporting is separate and can use the offline template, G
 
 ## Installation
 
+The core dashboard works with `requirements-core.txt` (lexicon sentiment/emotion, TF-IDF/BM25, scikit-learn topic models, and PDF export). Transformer sentiment/emotion, sentence embeddings, BERTopic, Gensim, and spaCy argument parsing are optional and live in `requirements-ml.txt`. Tests and `ruff` live in `requirements-dev.txt`. `requirements.txt` installs all three.
+
 ### Windows PowerShell
 
 ```powershell
@@ -55,7 +60,11 @@ cd CivicLens
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-pip install -r requirements.txt
+pip install -r requirements-core.txt
+# Optional ML engines:
+pip install -r requirements-ml.txt
+# Optional developer tools:
+pip install -r requirements-dev.txt
 ```
 
 ### macOS or Linux
@@ -66,8 +75,22 @@ cd CivicLens
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-pip install -r requirements.txt
+pip install -r requirements-core.txt
+# Optional ML engines:
+pip install -r requirements-ml.txt
+# Optional developer tools:
+pip install -r requirements-dev.txt
 ```
+
+To install everything at once, use `pip install -r requirements.txt`.
+
+After installing `requirements-ml.txt`, download the optional spaCy English model used for argument NER:
+
+```bash
+python -m spacy download en_core_web_sm
+```
+
+If the model is absent, CivicLens warns and continues with its non-spaCy argument extraction fallback. Transformer models are downloaded by Hugging Face on first use; the core workflow does not require them.
 
 ## Optional report providers
 
@@ -194,6 +217,30 @@ Upload CSV, TSV, Excel, JSON, JSONL, TXT, Markdown, or PDF feedback from **Analy
 
 When a sentiment-label column is present, TF-IDF and BM25 train on it and the app reports **k-fold cross-validated** accuracy and macro-F1 (out-of-sample), not agreement on the rows used to fit the model. The bundled transformer backends are pretrained and are not trained on your data. For a meaningful evaluation, use labels produced independently by human annotators; the sample labels are synthetic.
 
+## Evaluating on human-labelled data
+
+Use the evaluation script to measure CivicLens against labels produced independently by human annotators. Prepare a CSV with UTF-8 text columns:
+
+| Column | Required | Notes |
+|---|---|---|
+| `text` (or `comment`, `feedback`, `response`, `submission`) | Yes | Feedback comment to evaluate. |
+| `sentiment_label` | One of sentiment or clause labels | Human label: `positive`, `neutral`, or `negative` (also accepts common aliases such as `pos`/`neg`). |
+| `policy_clause` | One of sentiment or clause labels | Human clause ID as text, matching headings in the policy document (e.g. `2.1`). Use text cells so IDs such as `3.10` stay intact. |
+
+Column names can be overridden with `--text-column`, `--sentiment-column`, and `--clause-column`. Do not put model predictions, weak lexicon labels, or the synthetic sample data in the label columns. A missing or insufficient label column is reported as `available: false`; the script never fills in labels.
+
+```bash
+python scripts/evaluate.py --data my_human_labels.csv --policy my_policy.txt --output evaluation.json
+```
+
+The script prints JSON (and optionally writes `--output`) containing:
+
+- `sentiment`: accuracy and macro-F1 against the supplied labels. `tfidf` and `bm25` use out-of-sample cross-validation; `--sentiment-backend roberta|distilroberta|distilbert` uses pretrained held-out predictions and requires `requirements-ml.txt`.
+- `clause_matching`: top-1 clause-matching accuracy against the supplied policy clause IDs. It requires `--policy` with the same policy document used in the app; rows with clause IDs not found in the extracted policy clauses are excluded and counted in `n_excluded_unknown_labels`. `--clause-method` selects `tfidf`, `bm25`, or `semantic` (semantic falls back to TF-IDF when embeddings are unavailable).
+- `notes`: reminders that these metrics are validation only when the CSV labels are genuinely human-labelled and independent.
+
+The bundled `data/sample/` files are synthetic; do not present their scores as validation of real-world accuracy.
+
 ## Tests
 
 ```bash
@@ -221,6 +268,17 @@ The footer provides:
 
 - **The workspace**:  opens the workflow guide.
 - **Reset**:  clears the current session.
-- **Exit**:  stops the local Streamlit server.
+- **Exit**:  stops the local Streamlit server, only when `CIVICLENS_LOCAL_MODE=1`.
 
-Download reports or exports before resetting or exiting.
+Exit is hidden by default because killing the server process is unsafe on hosted or shared deployments. Enable it only for a local run:
+
+```powershell
+$env:CIVICLENS_LOCAL_MODE = "1"
+streamlit run app.py
+```
+
+```bash
+CIVICLENS_LOCAL_MODE=1 streamlit run app.py
+```
+
+You can also set `CIVICLENS_LOCAL_MODE=1` in `.env`. Download reports or exports before resetting or exiting.

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import time
-import threading
 from datetime import datetime, timezone
 from typing import Callable
 import numpy as np
@@ -26,10 +25,16 @@ from .constructiveness import (
     summarize_constructiveness,
 )
 from .coordination import add_coordination_columns, analyze_coordination
-from .emotion import add_emotion_columns, build_emotion_analyzer, summarize_emotion
+from .emotion import (
+    EmotionResult,
+    add_emotion_columns,
+    build_emotion_analyzer,
+    summarize_emotion,
+)
 from .historical import compare_historical
 from .preprocess import clean_text, is_meaningful_text
 from .sentiment import (
+    SENTIMENT_LABELS,
     SentimentResult,
     add_sentiment_columns,
     build_sentiment_analyzer,
@@ -107,25 +112,108 @@ class AnalysisCancelled(Exception):
     """Raised user cancels"""
 
 
-def _run_with_timeout(func: Callable[[], object], timeout_seconds: float) -> object:
-    """Run model call"""
-    result: list[object] = []
-    error: list[BaseException] = []
+_INFERENCE_BATCH_SIZE = 16
 
-    def run() -> None:
-        try:
-            result.append(func())
-        except BaseException as exc:  # Propagate model errors
-            error.append(exc)
 
-    worker = threading.Thread(target=run, daemon=True)
-    worker.start()
-    worker.join(timeout=max(0.1, float(timeout_seconds)))
-    if worker.is_alive():
+def _skipped_sentiment(n: int, warnings: list[str]) -> SentimentResult:
+    return SentimentResult(
+        labels=["unavailable"] * n,
+        polarity=np.full(n, np.nan),
+        confidence=np.full(n, np.nan),
+        probabilities={label: np.full(n, np.nan) for label in SENTIMENT_LABELS},
+        backend="skipped",
+        warnings=list(warnings),
+    )
+
+
+def _check_inference_limits(
+    deadline: float,
+    timeout_seconds: float,
+    should_cancel: Callable[[], bool] | None,
+) -> None:
+    if should_cancel is not None and should_cancel():
+        raise AnalysisCancelled("Analysis cancelled by the user.")
+    if time.monotonic() >= deadline:
         raise TimeoutError(f"Model exceeded the {timeout_seconds:.0f}-second limit.")
-    if error:
-        raise error[0]
-    return result[0] if result else None
+
+
+def _predict_sentiment_batched(
+    analyzer,
+    texts: list[str],
+    *,
+    timeout_seconds: float,
+    should_cancel: Callable[[], bool] | None,
+    on_batch: Callable[[int, int], None],
+) -> SentimentResult:
+    timeout_seconds = max(0.1, float(timeout_seconds))
+    deadline = time.monotonic() + timeout_seconds
+    total_batches = max(1, (len(texts) + _INFERENCE_BATCH_SIZE - 1) // _INFERENCE_BATCH_SIZE)
+    labels: list[str] = []
+    polarity: list[float] = []
+    confidence: list[float] = []
+    probabilities: dict[str, list[float]] = {label: [] for label in SENTIMENT_LABELS}
+    backend = getattr(analyzer, "name", "unknown")
+    warnings: list[str] = []
+    for batch_number, start in enumerate(range(0, len(texts), _INFERENCE_BATCH_SIZE), start=1):
+        _check_inference_limits(deadline, timeout_seconds, should_cancel)
+        on_batch(batch_number, total_batches)
+        batch = texts[start : start + _INFERENCE_BATCH_SIZE]
+        result = analyzer.predict(batch)
+        labels.extend(result.labels)
+        polarity.extend(np.asarray(result.polarity, dtype=float).tolist())
+        confidence.extend(np.asarray(result.confidence, dtype=float).tolist())
+        for label in SENTIMENT_LABELS:
+            values = result.probabilities.get(label)
+            if values is None:
+                probabilities[label].extend([0.0] * len(batch))
+            else:
+                probabilities[label].extend(np.asarray(values, dtype=float).tolist())
+        backend = getattr(result, "backend", backend) or backend
+        for warning in getattr(result, "warnings", []) or []:
+            if warning not in warnings:
+                warnings.append(str(warning))
+        _check_inference_limits(deadline, timeout_seconds, should_cancel)
+    return SentimentResult(
+        labels=labels,
+        polarity=np.asarray(polarity, dtype=float),
+        confidence=np.asarray(confidence, dtype=float),
+        probabilities={label: np.asarray(values, dtype=float) for label, values in probabilities.items()},
+        backend=backend,
+        warnings=warnings,
+    )
+
+
+def _predict_emotion_batched(
+    analyzer,
+    texts: list[str],
+    *,
+    timeout_seconds: float,
+    should_cancel: Callable[[], bool] | None,
+    on_batch: Callable[[int, int], None],
+) -> EmotionResult:
+    timeout_seconds = max(0.1, float(timeout_seconds))
+    deadline = time.monotonic() + timeout_seconds
+    total_batches = max(1, (len(texts) + _INFERENCE_BATCH_SIZE - 1) // _INFERENCE_BATCH_SIZE)
+    labels: list[str] = []
+    confidence: list[float] = []
+    intensity: list[float] = []
+    backend = getattr(analyzer, "name", "unknown")
+    for batch_number, start in enumerate(range(0, len(texts), _INFERENCE_BATCH_SIZE), start=1):
+        _check_inference_limits(deadline, timeout_seconds, should_cancel)
+        on_batch(batch_number, total_batches)
+        batch = texts[start : start + _INFERENCE_BATCH_SIZE]
+        result = analyzer.predict(batch)
+        labels.extend(result.labels)
+        confidence.extend(np.asarray(result.confidence, dtype=float).tolist())
+        intensity.extend(np.asarray(result.intensity, dtype=float).tolist())
+        backend = getattr(result, "backend", backend) or backend
+        _check_inference_limits(deadline, timeout_seconds, should_cancel)
+    return EmotionResult(
+        labels=labels,
+        confidence=np.asarray(confidence, dtype=float),
+        intensity=np.asarray(intensity, dtype=float),
+        backend=backend,
+    )
 
 
 def _preserve_original_columns(frame: pd.DataFrame) -> pd.DataFrame:
@@ -201,6 +289,10 @@ def run_pipeline(
         if progress_cb is not None:
             progress_cb(completed, total_steps, label)
 
+    def progress(label: str) -> None:
+        if progress_cb is not None:
+            progress_cb(completed, total_steps, label)
+
     tick("Preparing and validating feedback")
 
     work = df.copy()
@@ -240,147 +332,116 @@ def run_pipeline(
     backend = requested_backend
     sentiment_warnings: list[str] = []
     analyzer = None
+    model_timeout = float(cfg.get("model_timeout_seconds", 50.0))
+    has_sentiment_labels = reference_sentiment is not None and reference_sentiment.notna().sum() >= 6
+    train_texts: list[str] = []
+    train_labels: list[str] = []
+    if has_sentiment_labels:
+        labelled_mask = reference_sentiment.notna()
+        train_texts = work.loc[labelled_mask, "analysis_text"].tolist()
+        train_labels = reference_sentiment[labelled_mask].astype(str).tolist()
 
-    def _try_transformer(name: str) -> bool:
-        nonlocal analyzer, backend
-        try:
+    if requested_backend in {"tfidf", "bm25"}:
+        if not has_sentiment_labels:
+            sentiment_warnings.append(
+                f"{requested_backend.upper()} sentiment needs a labelled sentiment column "
+                "(at least 6 labelled rows); falling back to a transformer backend."
+            )
+            candidates = ["roberta", "distilroberta"]
+        else:
+            candidates = [requested_backend, "roberta", "distilroberta"]
+    elif requested_backend in {"roberta", "distilroberta", "distilbert"}:
+        candidates = [requested_backend] + (["tfidf", "bm25"] if has_sentiment_labels else [])
+    else:
+        sentiment_warnings.append(f"Unknown sentiment backend '{requested_backend}'; defaulting to tfidf.")
+        candidates = ["tfidf", "roberta", "distilroberta"] if has_sentiment_labels else ["roberta", "distilroberta"]
+
+    def build_candidate(name: str):
+        if name in {"tfidf", "bm25"}:
+            candidate, extra_warnings = build_sentiment_analyzer(
+                name,
+                texts=train_texts,
+                labels=train_labels,
+                transformer_model=cfg.get("transformer_model"),
+            )
+        else:
             candidate, extra_warnings = build_sentiment_analyzer(
                 name, transformer_model=cfg.get("transformer_model")
             )
             if hasattr(candidate, "_load"):
                 candidate._load()
-            analyzer = candidate
-            backend = name
-            sentiment_warnings.extend(extra_warnings)
-            return True
+        return candidate, extra_warnings
+
+    for name in candidates:
+        try:
+            analyzer, extra_warnings = build_candidate(name)
         except Exception as exc:
             sentiment_warnings.append(f"{name} sentiment unavailable ({exc}).")
-            return False
-
-    if requested_backend in {"tfidf", "bm25"}:
-        if reference_sentiment is None or reference_sentiment.notna().sum() < 6:
-            sentiment_warnings.append(
-                f"{requested_backend.upper()} sentiment needs a labelled sentiment column "
-                "(at least 6 labelled rows); falling back to a transformer backend."
-            )
-            # Try transformer fallbacks
-            if not (_try_transformer("roberta") or _try_transformer("distilroberta")):
-                sentiment_warnings.append("Sentiment analysis skipped: no labelled data and no transformer backend available.")
-        else:
-            labelled_mask = reference_sentiment.notna()
-            train_texts = work.loc[labelled_mask, "analysis_text"].tolist()
-            train_labels = reference_sentiment[labelled_mask].astype(str).tolist()
-            try:
-                analyzer, extra_warnings = build_sentiment_analyzer(
-                    requested_backend,
-                    texts=train_texts,
-                    labels=train_labels,
-                    transformer_model=cfg.get("transformer_model"),
-                )
-                sentiment_warnings.extend(extra_warnings)
-            except Exception as exc:
-                sentiment_warnings.append(
-                    f"Could not train the {requested_backend.upper()} sentiment model ({exc}); "
-                    "falling back to a transformer backend."
-                )
-                if not (_try_transformer("roberta") or _try_transformer("distilroberta")):
-                    sentiment_warnings.append("Sentiment analysis skipped: training failed and no transformer backend available.")
-    elif requested_backend in {"roberta", "distilroberta", "distilbert"}:
-        if not _try_transformer(requested_backend):
-            # Fall back supervised
-            if reference_sentiment is not None and reference_sentiment.notna().sum() >= 6:
-                labelled_mask = reference_sentiment.notna()
-                train_texts = work.loc[labelled_mask, "analysis_text"].tolist()
-                train_labels = reference_sentiment[labelled_mask].astype(str).tolist()
-                for fallback in ("tfidf", "bm25"):
-                    try:
-                        analyzer, extra_warnings = build_sentiment_analyzer(
-                            fallback, texts=train_texts, labels=train_labels
-                        )
-                        backend = fallback
-                        sentiment_warnings.extend(extra_warnings)
-                        sentiment_warnings.append(
-                            f"Fell back from {requested_backend} to {fallback} sentiment."
-                        )
-                        break
-                    except Exception as exc:
-                        sentiment_warnings.append(f"{fallback} fallback also unavailable ({exc}).")
-            if analyzer is None:
-                sentiment_warnings.append("Sentiment analysis skipped: transformer backend unavailable and no labelled data.")
-    else:
-        sentiment_warnings.append(f"Unknown sentiment backend '{requested_backend}'; defaulting to tfidf.")
-        if reference_sentiment is not None and reference_sentiment.notna().sum() >= 6:
-            labelled_mask = reference_sentiment.notna()
-            train_texts = work.loc[labelled_mask, "analysis_text"].tolist()
-            train_labels = reference_sentiment[labelled_mask].astype(str).tolist()
-            try:
-                analyzer, extra_warnings = build_sentiment_analyzer(
-                    "tfidf", texts=train_texts, labels=train_labels
-                )
-                backend = "tfidf"
-                sentiment_warnings.extend(extra_warnings)
-            except Exception as exc:
-                sentiment_warnings.append(f"tfidf fallback failed ({exc}); trying transformers.")
-                if not (_try_transformer("roberta") or _try_transformer("distilroberta")):
-                    sentiment_warnings.append("Sentiment analysis skipped: no usable backend available.")
-        else:
-            if not (_try_transformer("roberta") or _try_transformer("distilroberta")):
-                sentiment_warnings.append("Sentiment analysis skipped: no labelled data and no transformer backend available.")
+            continue
+        backend = name
+        sentiment_warnings.extend(extra_warnings)
+        if name != requested_backend:
+            sentiment_warnings.append(f"Fell back from {requested_backend} to {name} sentiment.")
+        break
 
     if analyzer is None:
-        from analysis.sentiment import SENTIMENT_LABELS
-
-        n = len(texts)
-        sentiment = SentimentResult(
-            labels=["unavailable"] * n,
-            polarity=np.full(n, np.nan),
-            confidence=np.full(n, np.nan),
-            probabilities={label: np.full(n, np.nan) for label in SENTIMENT_LABELS},
-            backend="skipped",
-            warnings=sentiment_warnings,
-        )
+        if requested_backend in {"roberta", "distilroberta", "distilbert"} and not has_sentiment_labels:
+            sentiment_warnings.append("Sentiment analysis skipped: transformer backend unavailable and no labelled data.")
+        elif not has_sentiment_labels:
+            sentiment_warnings.append("Sentiment analysis skipped: no labelled data and no transformer backend available.")
+        else:
+            sentiment_warnings.append("Sentiment analysis skipped: no usable backend available.")
+        sentiment = _skipped_sentiment(len(texts), sentiment_warnings)
     else:
         tick("Analysing sentiment")
         try:
-            sentiment = _run_with_timeout(
-                lambda: analyzer.predict(texts),
-                float(cfg.get("model_timeout_seconds", 50.0)),
+            sentiment = _predict_sentiment_batched(
+                analyzer,
+                texts,
+                timeout_seconds=model_timeout,
+                should_cancel=should_cancel,
+                on_batch=lambda index, count: progress(f"Analysing sentiment · batch {index}/{count}"),
             )
         except TimeoutError as exc:
             sentiment_warnings.append(
-                f"{backend} sentiment exceeded the 50-second limit; falling back to a fast TF-IDF/BM25 model."
+                f"{backend} sentiment exceeded the {model_timeout:.0f}-second limit; falling back to a fast TF-IDF/BM25 model."
             )
-            fast_analyzer = None
-            fast_labels: list[str]
-            if reference_sentiment is not None and reference_sentiment.notna().sum() >= 6:
-                labelled_mask = reference_sentiment.notna()
-                fast_texts = work.loc[labelled_mask, "analysis_text"].tolist()
-                fast_labels = reference_sentiment[labelled_mask].astype(str).tolist()
-            else:
-                from .benchmark import weak_sentiment_labels
-
-                fast_texts = texts
-                fast_labels = weak_sentiment_labels(texts)
+            if not has_sentiment_labels:
                 sentiment_warnings.append(
-                    "The fast sentiment fallback used weak lexicon labels because no labelled column was available."
+                    "Sentiment analysis skipped: timeout fallback requires a labelled sentiment column; "
+                    "weak lexicon labels are not used."
                 )
-            for fallback in ("tfidf", "bm25"):
-                try:
-                    fast_analyzer, extra_warnings = build_sentiment_analyzer(
-                        fallback,
-                        texts=fast_texts,
-                        labels=fast_labels,
-                    )
-                    sentiment_warnings.extend(extra_warnings)
+                sentiment = _skipped_sentiment(len(texts), sentiment_warnings)
+            else:
+                fast_analyzer = None
+                for fallback in ("tfidf", "bm25"):
+                    try:
+                        candidate, extra_warnings = build_sentiment_analyzer(
+                            fallback,
+                            texts=train_texts,
+                            labels=train_labels,
+                        )
+                        sentiment_warnings.extend(extra_warnings)
+                        candidate_result = _predict_sentiment_batched(
+                            candidate,
+                            texts,
+                            timeout_seconds=model_timeout,
+                            should_cancel=should_cancel,
+                            on_batch=lambda index, count: progress(
+                                f"Analysing sentiment (fallback) · batch {index}/{count}"
+                            ),
+                        )
+                    except AnalysisCancelled:
+                        raise
+                    except Exception as fallback_exc:
+                        sentiment_warnings.append(f"{fallback} fast fallback unavailable ({fallback_exc}).")
+                        continue
+                    fast_analyzer = candidate
+                    sentiment = candidate_result
                     backend = fallback
                     break
-                except Exception as fallback_exc:
-                    sentiment_warnings.append(f"{fallback} fast fallback unavailable ({fallback_exc}).")
-            if fast_analyzer is None:
-                raise RuntimeError(f"Fast sentiment fallback failed after timeout: {exc}") from exc
-            sentiment = fast_analyzer.predict(texts)
-        except Exception:
-            raise
+                if fast_analyzer is None:
+                    raise RuntimeError(f"Fast sentiment fallback failed after timeout: {exc}") from exc
 
     work = add_sentiment_columns(work, "analysis_text", sentiment)
     warnings.extend(sentiment_warnings)
@@ -400,25 +461,44 @@ def run_pipeline(
                 cfg.get("emotion_backend", "emoroBERTa"),
                 model_name=cfg.get("emotion_model"),
             )
-            emotion = _run_with_timeout(
-                lambda: emotion_analyzer.predict(texts),
-                float(cfg.get("model_timeout_seconds", 50.0)),
+            emotion = _predict_emotion_batched(
+                emotion_analyzer,
+                texts,
+                timeout_seconds=model_timeout,
+                should_cancel=should_cancel,
+                on_batch=lambda index, count: progress(f"Analysing emotion · batch {index}/{count}"),
             )
             work = add_emotion_columns(work, emotion)
             emotion_summary = summarize_emotion(emotion.labels)
             emotion_summary["backend"] = emotion.backend
             warnings.extend(emotion_warnings)
             warnings.append(f"Emotion analysed with the {emotion.backend} backend.")
+        except AnalysisCancelled:
+            raise
         except Exception as exc:
             # Keep pipeline useful
-            reason = "exceeded the 50-second limit" if isinstance(exc, TimeoutError) else str(exc)
+            reason = (
+                f"exceeded the {model_timeout:.0f}-second limit"
+                if isinstance(exc, TimeoutError)
+                else str(exc)
+            )
             warnings.append(f"Transformer emotion unavailable ({reason}); using the transparent fallback.")
             try:
                 emotion_analyzer, emotion_warnings = build_emotion_analyzer("lexicon")
-                emotion = emotion_analyzer.predict(texts)
+                emotion = _predict_emotion_batched(
+                    emotion_analyzer,
+                    texts,
+                    timeout_seconds=model_timeout,
+                    should_cancel=should_cancel,
+                    on_batch=lambda index, count: progress(
+                        f"Analysing emotion (lexicon) · batch {index}/{count}"
+                    ),
+                )
                 work = add_emotion_columns(work, emotion)
                 emotion_summary = summarize_emotion(emotion.labels)
                 warnings.extend(emotion_warnings)
+            except AnalysisCancelled:
+                raise
             except Exception as fallback_exc:
                 warnings.append(f"Emotion analysis skipped: {fallback_exc}")
 

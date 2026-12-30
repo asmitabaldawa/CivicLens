@@ -210,7 +210,6 @@ def render(focus: str | None = None) -> None:
     summary = results.get("summary", {})
     profile = results.get("profile")
     sentiment = summary.get("sentiment") or {}
-    emotion = summary.get("emotion") or {}
     constructiveness = summary.get("constructiveness") or {}
 
     page_heading(

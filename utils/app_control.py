@@ -14,6 +14,10 @@ from utils.state import clear_analysis
 PID_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".civiclens.pid")
 
 
+def local_mode_enabled() -> bool:
+    return (os.environ.get("CIVICLENS_LOCAL_MODE") or "").strip() == "1"
+
+
 def _write_pid() -> None:
     try:
         with open(PID_FILE, "w", encoding="utf-8") as handle:
@@ -105,6 +109,8 @@ def _terminate(delay: float = 0.8) -> None:
 
 def request_shutdown(delay: float = 0.8) -> None:
     """Kill Streamlit server"""
+    if not local_mode_enabled():
+        return
     _write_pid()
     threading.Thread(target=_terminate, args=(delay,), name="civiclens-shutdown", daemon=True).start()
 

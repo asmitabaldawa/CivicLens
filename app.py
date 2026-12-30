@@ -1,16 +1,21 @@
 from __future__ import annotations
 
 import importlib
+import logging
 import os
 
-# Transformers uses PyTorch
 os.environ.setdefault("TRANSFORMERS_NO_TF", "1")
 os.environ.setdefault("PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION", "python")
 
 import streamlit as st
 
 from ui.components import monitor_analysis_job, section
-from utils.app_control import ensure_pid_file, request_shutdown, reset_session
+from utils.app_control import (
+    ensure_pid_file,
+    local_mode_enabled,
+    request_shutdown,
+    reset_session,
+)
 from utils.logging import setup_logging
 from utils.state import (
     PAGE_TITLES,
@@ -19,6 +24,8 @@ from utils.state import (
     navigate,
 )
 from utils.theme import inject_css
+
+logger = logging.getLogger(__name__)
 
 # Pages grouped sections
 # First page page
@@ -180,24 +187,30 @@ def _render_page(page: str) -> None:
     try:
         module = importlib.import_module(f"ui.pages.{page}")
         module.render()
-    except Exception as exc:  # Keep one broken
+    except Exception:
+        logger.exception("Failed to render page %s", page)
         st.error(f"The **{PAGE_TITLES.get(page, page)}** page could not be rendered.")
 
 
 def _footer() -> None:
     """Quiet footer actions"""
     st.markdown('<div class="cl-footer-rule"></div>', unsafe_allow_html=True)
-    reset, exit_col = st.columns([1, 1], gap="small")
-    with reset:
+    local_mode = local_mode_enabled()
+    if local_mode:
+        reset_col, exit_col = st.columns([1, 1], gap="small")
+    else:
+        reset_col, exit_col = st.columns([1], gap="small")[0], None
+    with reset_col:
         if st.button("Reset", key="footer_reset", type="secondary", width="stretch", help="Reset the current session"):
             st.session_state["show_reset"] = True
             st.session_state["show_exit"] = False
             st.rerun()
-    with exit_col:
-        if st.button("Exit", key="footer_exit", type="secondary", width="stretch", help="Stop the server"):
-            st.session_state["show_exit"] = True
-            st.session_state["show_reset"] = False
-            st.rerun()
+    if exit_col is not None:
+        with exit_col:
+            if st.button("Exit", key="footer_exit", type="secondary", width="stretch", help="Stop the server"):
+                st.session_state["show_exit"] = True
+                st.session_state["show_reset"] = False
+                st.rerun()
     st.caption("Note: This project only supports review. It does not replace human judgment.")
 
 
@@ -248,7 +261,7 @@ def _reset_dialog() -> None:
 
 
 def _dialogs() -> None:
-    if st.session_state.get("show_exit"):
+    if st.session_state.get("show_exit") and local_mode_enabled():
         _exit_dialog()
     elif st.session_state.get("show_reset"):
         _reset_dialog()

@@ -163,7 +163,7 @@ def build_emotion_analyzer(backend: str = "lexicon", model_name: str | None = No
     backend = (backend or "lexicon").lower()
     if backend in {"transformer", "emoroBERTa".lower(), "roberta"}:
         if not TransformerEmotionAnalyzer.is_available():
-            raise RuntimeError("RoBERTa emotion requires transformers and torch from requirements.txt.")
+            raise RuntimeError("RoBERTa emotion requires transformers and torch from requirements-ml.txt.")
         analyzer_class = RoBERTaEmotionAnalyzer if backend == "roberta" else EmoRoBERTaEmotionAnalyzer
         return analyzer_class(model_name=model_name), []
     return LexiconEmotionAnalyzer(), []

@@ -72,7 +72,6 @@ def _store_report(text: str, meta: dict) -> None:
 
 def _render_provider_panel() -> None:
     provider = report_provider()
-    provider_label = _provider_name(provider)
     if provider == "groq":
         key = groq_api_key()
         source = groq_key_source()

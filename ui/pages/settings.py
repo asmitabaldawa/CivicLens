@@ -9,6 +9,7 @@ import streamlit as st
 
 from llm import GroqError, OllamaError, PROVIDERS, make_client
 from ui.components import button_group, esc, metric_row, note, page_heading, section
+from utils.app_control import local_mode_enabled
 from utils.state import (
     DEFAULT_SETTINGS,
     groq_api_key,
@@ -564,7 +565,13 @@ def _render_application() -> None:
 
     st.write("")
     section("Run and reset")
-    c1, c2, c3 = st.columns(3)
+    local_mode = local_mode_enabled()
+    if local_mode:
+        c1, c2, c3 = st.columns(3)
+        exit_col = c3
+    else:
+        c1, c2 = st.columns(2)
+        exit_col = None
     with c1:
         if st.button("Open the run panel", width="stretch", key="settings_open_run"):
             navigate("data")
@@ -574,18 +581,18 @@ def _render_application() -> None:
             st.session_state["show_reset"] = True
             st.session_state["show_exit"] = False
             st.rerun()
-    with c3:
-        if st.button("Exit CivicLens…", type="primary", width="stretch", key="settings_exit_app"):
-            st.session_state["show_exit"] = True
-            st.session_state["show_reset"] = False
-            st.rerun()
-
-    note(
-        "<strong>Exit is a real shutdown.</strong> It terminates the local Streamlit server process, not just the "
-        "browser tab. You will need to start CivicLens again from the terminal or launch script. The action is "
-        "behind a confirmation dialog.",
-        "danger",
-    )
+    if exit_col is not None:
+        with exit_col:
+            if st.button("Exit CivicLens…", type="primary", width="stretch", key="settings_exit_app"):
+                st.session_state["show_exit"] = True
+                st.session_state["show_reset"] = False
+                st.rerun()
+        note(
+            "<strong>Exit is a real shutdown.</strong> It terminates the local Streamlit server process, not just the "
+            "browser tab. You will need to start CivicLens again from the terminal or launch script. The action is "
+            "behind a confirmation dialog.",
+            "danger",
+        )
 
     st.write("")
     section("Configuration")
@@ -615,9 +622,9 @@ def _render_application() -> None:
         )
     st.dataframe(rows, width="stretch", hide_index=True, height=270)
     st.caption(
-        "The core workflow is declared in `requirements.txt`, including the transformer and topic-model libraries. "
-        "Sentence-transformer embeddings, BERTopic and spaCy are available as first-class analysis engines. "
-        "A missing package is skipped with a warning."
+        "The core workflow is declared in `requirements-core.txt`. Optional transformer, topic-model and spaCy "
+        "engines are declared in `requirements-ml.txt`; sentence-transformer embeddings, BERTopic and spaCy are "
+        "available as first-class analysis engines. A missing package is skipped with a warning."
     )
 
     st.write("")
